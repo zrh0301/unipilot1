@@ -1,0 +1,1 @@
+{"reply":"好，明天下午复习高数一小时。","intent":"schedule","tasks":[{"id":"study_math","title":"复习高数","kind":"study","minutes":60,"date":"2026-12-18","start":"","from":"2026-12-18 14:00","until":"2026-12-18 18:00","deadline":"","place":"","city":"","outdoor":false,"lead":10,"travel":0}],"assumptions":["时长默认60分钟","时间范围默认下午14:00-18:00"],"use_selected_time":true}

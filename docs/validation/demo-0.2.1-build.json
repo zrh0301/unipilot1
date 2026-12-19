@@ -1,0 +1,16 @@
+{
+  "demo": {
+    "tests": 19,
+    "failed": 0
+  },
+  "debug": {
+    "tests": 19,
+    "failed": 0
+  },
+  "lintIssues": 0,
+  "package": "cn.unipilot.app.demo",
+  "model": "qwen3.8-flash",
+  "version": "0.2.1-demo",
+  "sha256": "d765e12913b80a59a07d9b629c56516ec5c463e76d8007d94e9e5e958b2b0149",
+  "liveModelVerified": true
+}

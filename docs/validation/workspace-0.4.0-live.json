@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-18",
+  "model": "qwen3.8-flash",
+  "scope": "合成图片与虚构任务，保留用于排程的响应字段",
+  "image": {
+    "http": 200,
+    "parsed": {
+      "intent": "schedule",
+      "tasks": [
+        {
+          "title": "读书交流会",
+          "minutes": 60,
+          "longTerm": null,
+          "deadline": null,
+          "date": "2026-12-24",
+          "start": "2026-12-24 15:00",
+          "from": "",
+          "until": "",
+          "steps": null
+        }
+      ]
+    }
+  },
+  "projects": {
+    "http": 200,
+    "parsed": {
+      "intent": "schedule",
+      "tasks": [
+        {
+          "title": "复习高数",
+          "minutes": 240,
+          "longTerm": true,
+          "deadline": "2026-12-25 20:00",
+          "date": "",
+          "start": "",
+          "from": "",
+          "until": "",
+          "steps": [
+            "梳理重点章节概念",
+            "做典型例题巩固",
+            "模拟真题练习",
+            "查漏补缺与错题回顾"
+          ]
+        },
+        {
+          "title": "完成操作系统实验",
+          "minutes": 180,
+          "longTerm": true,
+          "deadline": "2026-12-22 18:00",
+          "date": "",
+          "start": "",
+          "from": "",
+          "until": "",
+          "steps": [
+            "阅读实验指导书与环境配置",
+            "编写核心代码模块",
+            "调试运行并记录结果",
+            "撰写实验报告"
+          ]
+        }
+      ]
+    }
+  }
+}

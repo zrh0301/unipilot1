@@ -1,0 +1,5 @@
+plugins { id 'application' }
+java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+application { mainClass = 'cn.unipilot.gateway.GatewayMain' }
+dependencies { implementation 'com.google.code.gson:gson:2.11.0'; testImplementation 'junit:junit:4.13.2' }
+test { testLogging { events 'failed'; exceptionFormat 'full' } }

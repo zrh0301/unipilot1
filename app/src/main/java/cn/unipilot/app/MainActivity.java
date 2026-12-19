@@ -1,0 +1,1091 @@
+package cn.unipilot.app;
+
+import android.Manifest;
+import android.app.*;
+import android.content.*;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.*;
+import android.speech.RecognizerIntent;
+import android.view.*;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.*;
+import cn.unipilot.app.databinding.ActivityMainBinding;
+import cn.unipilot.core.*;
+import cn.unipilot.core.Model.*;
+import cn.unipilot.core.Model.Window;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+
+public class MainActivity extends Activity {
+  private ActivityMainBinding ui;
+  private SecretaryController controller;
+  private Runnable observer;
+  private LocalDate day = Time.today();
+  static final int CHAT = 0, CALENDAR = 1, TASKS = 2, SETTINGS = 3;
+  private int page;
+  private TaskPanel tasks;
+  private OfflineVoice speech;
+  private String reminderKey;
+  private boolean askedForNotifications;
+  private boolean importedNotifications;
+  private int renderedMessages = -1;
+  private final Set<String> expandedProjects = new HashSet<>();
+  private static final int VOICE = 821;
+  final int ink = Color.rgb(22, 60, 47), green = Color.rgb(32, 94, 70);
+
+  @Override
+  public void onCreate(Bundle saved) {
+    super.onCreate(saved);
+    ui = ActivityMainBinding.inflate(getLayoutInflater());
+    setContentView(ui.getRoot());
+    Object retained = getLastNonConfigurationInstance();
+    controller =
+        retained instanceof SecretaryController
+            ? (SecretaryController) retained
+            : new SecretaryController(this);
+    if (saved != null) {
+      page = saved.getInt("page");
+      day = LocalDate.parse(saved.getString("day", Time.today().toString()));
+    }
+    ui.root.setOnApplyWindowInsetsListener(
+        (v, insets) -> {
+          int top, bottom;
+          if (Build.VERSION.SDK_INT >= 30) {
+            android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
+            top = bars.top;
+            bottom = bars.bottom;
+          } else {
+            top = insets.getSystemWindowInsetTop();
+            bottom = insets.getSystemWindowInsetBottom();
+          }
+          v.setPadding(0, top, 0, bottom);
+          return insets;
+        });
+    ui.sendMessage.setBackground(shape(green, 12));
+    ui.composer.setBackground(shape(Color.WHITE, 14));
+    ui.selectedTime.setBackground(shape(Color.rgb(229, 241, 231), 10));
+    ui.sendMessage.setOnClickListener(
+        v -> {
+          String value = ui.composer.getText().toString();
+          if (value.trim().isEmpty() && controller.picture == null) return;
+          if (value.trim().length() > 12000) {
+            toast("请把文字精简到 12000 字以内");
+            return;
+          }
+          closePanel();
+          if (controller.loading || controller.busy) return;
+          controller.send(value);
+          ui.composer.setText("");
+        });
+    ui.microphone.setOnClickListener(v -> voice());
+    tasks = new TaskPanel(this, controller, ui.tasksContent);
+    ui.chatTab.setOnClickListener(v -> navigate(CHAT));
+    ui.calendarTab.setOnClickListener(v -> navigate(CALENDAR));
+    ui.tasksTab.setOnClickListener(v -> navigate(TASKS));
+    ui.preferencesTab.setOnClickListener(v -> navigate(SETTINGS));
+    ui.addAttachment.setOnClickListener(
+        v -> {
+          hideKeyboard();
+          ui.attachmentPanel.setVisibility(
+              ui.attachmentPanel.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+        });
+    ui.composer.setOnClickListener(v -> closePanel());
+    ui.pickImage.setOnClickListener(v -> pick(ChatAttachment.IMAGE));
+    ui.pickFile.setOnClickListener(v -> pick(ChatAttachment.FILE));
+    ui.pickPlan.setOnClickListener(v -> pick(ChatAttachment.PLAN));
+    ui.pickCourses.setOnClickListener(
+        v -> {
+          closePanel();
+          startActivity(new Intent(this, TimetableActivity.class).putExtra("pick", true));
+        });
+    ui.removeImage.setOnClickListener(
+        v -> {
+          controller.picture = null;
+          showPicture();
+        });
+    ui.imagePreview.setOnClickListener(
+        v -> {
+          if (controller.picture == null) return;
+          ImageView view = new ImageView(this);
+          view.setImageBitmap(controller.picture.image);
+          view.setAdjustViewBounds(true);
+          new AlertDialog.Builder(this)
+              .setTitle("待发送图片")
+              .setView(view)
+              .setPositiveButton("返回", null)
+              .show();
+        });
+    ui.previousDay.setOnClickListener(
+        v -> {
+          day = day.minusDays(1);
+          renderCalendar();
+        });
+    ui.nextDay.setOnClickListener(
+        v -> {
+          day = day.plusDays(1);
+          renderCalendar();
+        });
+    ui.dateTitle.setOnClickListener(
+        v -> {
+          day = Time.today();
+          renderCalendar();
+        });
+    ui.selectedTime.setOnClickListener(v -> controller.clearSelection());
+    ui.more.setOnClickListener(v -> menu());
+    observer = this::render;
+    controller.attach(observer);
+    Intent launch = getIntent();
+    if (Intent.ACTION_SEND.equals(launch.getAction()) && "text/plain".equals(launch.getType())) {
+      String text = launch.getStringExtra(Intent.EXTRA_TEXT);
+      if (text != null) ui.composer.setText(getString(R.string.forwarded_message, text));
+      launch.setAction(null);
+    } else openReminder(launch);
+  }
+
+  @Override
+  protected void onResume() {
+    super.onResume();
+    if (controller != null) controller.refresh();
+  }
+
+  @Override
+  protected void onPause() {
+    if (speech != null) speech.cancel();
+    controller.saveInput(ui.composer.getText().toString());
+    controller.saveDraft();
+    super.onPause();
+  }
+
+  @Override
+  protected void onDestroy() {
+    if (controller.listener == observer) controller.listener = null;
+    super.onDestroy();
+  }
+
+  @Override
+  public Object onRetainNonConfigurationInstance() {
+    controller.saveInput(ui.composer.getText().toString());
+    return controller;
+  }
+
+  @Override
+  protected void onSaveInstanceState(Bundle out) {
+    super.onSaveInstanceState(out);
+    out.putInt("page", page);
+    out.putString("day", day.toString());
+  }
+
+  @Override
+  protected void onNewIntent(Intent intent) {
+    super.onNewIntent(intent);
+    setIntent(intent);
+    openReminder(intent);
+  }
+
+  private void openReminder(Intent intent) {
+    if (intent.getBooleanExtra("showCalendar", false)) {
+      page = 1;
+      String date = intent.getStringExtra("calendarDate");
+      if (date != null) day = LocalDate.parse(date);
+      importedNotifications = intent.getBooleanExtra("askNotifications", false);
+      intent.removeExtra("showCalendar");
+      render();
+    }
+    if (Reminders.OPEN.equals(intent.getAction())) {
+      page = 1;
+      String key = intent.getStringExtra("reminderKey");
+      reminderKey = key;
+      for (Event e : controller.state.events)
+        if ((e.id + "/" + e.version).equals(key))
+          day = LocalDate.parse(Time.format(e.start).substring(0, 10));
+      intent.setAction(null);
+      render();
+    }
+  }
+
+  int dp(int n) {
+    return Math.round(n * getResources().getDisplayMetrics().density);
+  }
+
+  GradientDrawable shape(int color, int radius) {
+    GradientDrawable d = new GradientDrawable();
+    d.setColor(color);
+    d.setCornerRadius(dp(radius));
+    return d;
+  }
+
+  TextView text(LinearLayout parent, String value, int size, int color, boolean bold) {
+    TextView view = new TextView(this);
+    view.setText(value);
+    view.setTextSize(size);
+    view.setTextColor(color);
+    if (bold) view.setTypeface(null, Typeface.BOLD);
+    view.setPadding(0, dp(4), 0, dp(4));
+    parent.addView(view);
+    return view;
+  }
+
+  Button button(LinearLayout parent, String label, Runnable click, boolean primary) {
+    Button b = new Button(this);
+    b.setAllCaps(false);
+    b.setText(label);
+    b.setTextSize(15);
+    b.setMinHeight(dp(46));
+    b.setBackground(shape(primary ? green : Color.rgb(232, 241, 232), 12));
+    b.setTextColor(primary ? Color.WHITE : green);
+    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(48));
+    p.topMargin = dp(8);
+    parent.addView(b, p);
+    b.setOnClickListener(v -> click.run());
+    b.setEnabled(!controller.busy);
+    return b;
+  }
+
+  private void render() {
+    if (ui == null) return;
+    if (!controller.loading && reminderKey != null) {
+      int slash = reminderKey.lastIndexOf('/');
+      Event event =
+          slash < 0 ? null : controller.state.reminderEvent(reminderKey.substring(0, slash));
+      if (event != null && (event.id + "/" + event.version).equals(reminderKey)) {
+        day = LocalDate.parse(Time.format(event.start).substring(0, 10));
+      }
+      reminderKey = null;
+    }
+    if (!controller.loading
+        && !askedForNotifications
+        && Build.VERSION.SDK_INT >= 33
+        && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED
+        && (importedNotifications
+            || controller.state.alarms.stream()
+                .anyMatch(
+                    a ->
+                        Planner.reminderIsCurrent(controller.state, a.eventId, a.version)
+                            && controller.state.reminderEvent(a.eventId).start > Time.now()))) {
+      askedForNotifications = true;
+      importedNotifications = false;
+      requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 921);
+    }
+    View[] pages = {ui.chatPage, ui.calendarPage, ui.tasksPage, ui.preferencesPage};
+    Button[] tabs = {ui.chatTab, ui.calendarTab, ui.tasksTab, ui.preferencesTab};
+    for (int i = 0; i < tabs.length; i++) {
+      boolean active = i == page;
+      pages[i].setVisibility(active ? View.VISIBLE : View.GONE);
+      tabs[i].setSelected(active);
+      tabs[i].setBackground(shape(active ? Color.rgb(230, 241, 230) : Color.WHITE, 12));
+      tabs[i].setTextColor(active ? green : Color.rgb(98, 115, 108));
+      tabs[i].setCompoundDrawableTintList(
+          android.content.res.ColorStateList.valueOf(tabs[i].getCurrentTextColor()));
+    }
+    boolean ready = !controller.busy && !controller.loading;
+    ui.sendMessage.setEnabled(ready);
+    ui.addAttachment.setEnabled(ready);
+    ui.microphone.setEnabled(ready);
+    ui.more.setVisibility(page == CHAT ? View.VISIBLE : View.GONE);
+    ui.pageTitle.setText(page == CHAT ? "UniPilot" : tabs[page].getText());
+    String[] subtitles = {"你的学习生活秘书", "按日期查看安排", "按截止时间规划，按进度推进", "个人偏好与数据管理"};
+    ui.secretarySubtitle.setText(controller.status.isEmpty() ? subtitles[page] : controller.status);
+    showPicture();
+    if (ui.composer.getText().length() == 0 && !controller.memory.input.isEmpty())
+      ui.composer.setText(controller.memory.input);
+    Window selected = controller.selected();
+    ui.selectedTime.setVisibility(selected == null ? View.GONE : View.VISIBLE);
+    if (selected != null)
+      ui.selectedTime.setText(
+          getString(
+              R.string.selected_time_format,
+              Time.format(selected.start),
+              Time.clock(selected.end)));
+    if (page == CHAT) renderMessages();
+    else if (page == CALENDAR) renderCalendar();
+    else if (page == TASKS) tasks.draw();
+    else preferences();
+  }
+
+  private void renderMessages() {
+    ui.chatMessages.removeAllViews();
+    List<Secretary.Message> messages = controller.memory.messages;
+    if (messages.isEmpty()) {
+      LinearLayout welcome = new LinearLayout(this);
+      welcome.setOrientation(LinearLayout.VERTICAL);
+      welcome.setPadding(dp(4), dp(40), dp(4), dp(20));
+      ui.chatMessages.addView(welcome);
+      text(welcome, "今天，有什么要安排？", 26, ink, true);
+      text(welcome, "把想做的事告诉我，我会帮你找空档。", 16, Color.rgb(111, 128, 116), false);
+      text(welcome, "比如，下周五前复习完高数，帮我分几天安排。", 14, Color.rgb(141, 153, 141), false);
+    }
+    for (Secretary.Message m : messages) {
+      boolean user = "user".equals(m.role);
+      LinearLayout row = new LinearLayout(this);
+      row.setOrientation(LinearLayout.VERTICAL);
+      row.setGravity(user ? Gravity.END : Gravity.START);
+      LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
+      rowParams.bottomMargin = dp(16);
+      ui.chatMessages.addView(row, rowParams);
+      TextView label = text(row, user ? "你" : "UniPilot", 11, Color.rgb(132, 146, 134), false);
+      LinearLayout.LayoutParams labelParams = (LinearLayout.LayoutParams) label.getLayoutParams();
+      labelParams.gravity = user ? Gravity.END : Gravity.START;
+      TextView bubble = new TextView(this);
+      bubble.setText(m.text);
+      bubble.setTextSize(16);
+      bubble.setLineSpacing(dp(4), 1);
+      bubble.setTextColor(user ? Color.WHITE : ink);
+      bubble.setTextIsSelectable(true);
+      bubble.setPadding(dp(15), dp(12), dp(15), dp(12));
+      bubble.setBackground(shape(user ? green : Color.WHITE, 16));
+      bubble.setMaxWidth(getResources().getDisplayMetrics().widthPixels - dp(64));
+      row.addView(bubble, new LinearLayout.LayoutParams(-2, -2));
+    }
+    if (controller.busy)
+      text(
+          ui.chatMessages,
+          controller.status.isEmpty() ? "我想想…" : controller.status + "…",
+          14,
+          Color.GRAY,
+          false);
+    int reviewTop = ui.chatMessages.getChildCount();
+    if (controller.batch != null) {
+      boolean projects =
+          controller.review.stream()
+              .anyMatch(d -> d.original.origin != null && d.original.origin.projectTask);
+      text(
+          ui.chatMessages,
+          controller.batch.isRecovery() ? "确认补排" : projects ? "确认任务安排" : "确认日程 · 可手动修改",
+          19,
+          ink,
+          true);
+      Set<String> shown = new HashSet<>();
+      for (ScheduleForm.Draft draft : controller.review) {
+        if (draft.original.origin != null && draft.original.origin.projectTask) {
+          String group = draft.original.origin.group;
+          if (shown.add(group)) {
+            List<ScheduleForm.Draft> steps = new ArrayList<>();
+            for (ScheduleForm.Draft other : controller.review)
+              if (other.original.origin != null && group.equals(other.original.origin.group))
+                steps.add(other);
+            projectCard(group, steps);
+          }
+        } else {
+          ScheduleForm card = new ScheduleForm(this, draft, !controller.busy, true);
+          LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+          p.topMargin = dp(12);
+          ui.chatMessages.addView(card, p);
+        }
+      }
+      if (!controller.reviewError.isEmpty())
+        text(ui.chatMessages, controller.reviewError, 14, Color.rgb(170, 50, 40), false);
+      button(
+          ui.chatMessages,
+          "就这样安排",
+          () -> {
+            controller.commit();
+          },
+          true);
+      button(ui.chatMessages, "重新规划", controller::regenerate, false);
+      if (controller.batch.isRecovery())
+        button(ui.chatMessages, "取消补排", controller::cancelRecovery, false);
+    } else if (!controller.busy && controller.memory.followUp != null) {
+      if (controller.memory.followUp.minutes > 0)
+        button(ui.chatMessages, "重新规划", controller::regenerate, false);
+      button(ui.chatMessages, "取消补排", controller::cancelRecovery, false);
+    } else if (!controller.busy
+        && !controller.memory.pending.isEmpty()
+        && Secretary.missing(controller.memory.pending).isEmpty()) {
+      button(ui.chatMessages, "重新规划", controller::regenerate, false);
+    }
+    if (controller.retryable && !controller.busy)
+      button(ui.chatMessages, "重试", controller::retry, false);
+    if (renderedMessages != messages.size()) {
+      renderedMessages = messages.size();
+      ui.chatScroll.post(
+          () -> {
+            if (controller.batch != null && reviewTop < ui.chatMessages.getChildCount())
+              ui.chatScroll.smoothScrollTo(0, ui.chatMessages.getChildAt(reviewTop).getTop());
+            else ui.chatScroll.fullScroll(View.FOCUS_DOWN);
+          });
+    }
+  }
+
+  private void projectCard(String group, List<ScheduleForm.Draft> steps) {
+    LinearLayout box = card(ui.chatMessages);
+    text(box, steps.get(0).original.origin.project, 18, ink, true);
+    long minutes = 0, deadline = Long.MAX_VALUE, finish = 0;
+    Set<String> dates = new HashSet<>(), changed = new HashSet<>();
+    for (ScheduleForm.Draft draft : steps) {
+      Event e = draft.read();
+      minutes += e.end - e.start;
+      deadline = Math.min(deadline, e.origin.deadline);
+      dates.add(Time.format(e.start).substring(0, 10));
+      finish = Math.max(finish, e.end);
+      changed.add(e.id);
+    }
+    boolean recovery = controller.batch.isRecovery();
+    if (recovery)
+      for (Event e : controller.state.events)
+        if (e.active()
+            && e.origin != null
+            && group.equals(e.origin.group)
+            && !changed.contains(e.id)) finish = Math.max(finish, e.end);
+    text(box, "截止 " + Time.format(deadline), 14, green, true);
+    text(
+        box,
+        (recovery ? "本次调整 " : "预计 ")
+            + minutes
+            + " 分钟 · "
+            + steps.size()
+            + " 个子任务 · "
+            + dates.size()
+            + " 天",
+        14,
+        ink,
+        false);
+    text(box, "预计完成 " + Time.format(finish), 14, ink, false);
+    Origin info = steps.get(0).original.origin;
+    if (info.exam || ProjectPlanner.isExam(info.project)) {
+      long slack = deadline - finish;
+      text(
+          box,
+          slack >= 1440 ? "考前机动期约 " + slack / 1440 + " 天（含已有日程）" : "考前机动不足 24 小时，建议核对复习量。",
+          13,
+          slack >= 1440 ? green : Color.rgb(159, 76, 34),
+          true);
+    }
+    text(box, "按内容与空档安排，预留用餐、任务切换和课程通勤。", 13, Color.GRAY, false);
+    boolean expanded = recovery != expandedProjects.contains(group);
+    button(
+        box,
+        expanded ? "收起子任务" : "查看 " + steps.size() + " 个子任务",
+        () -> {
+          if (!expandedProjects.add(group)) expandedProjects.remove(group);
+          renderMessages();
+        },
+        false);
+    if (expanded) for (ScheduleForm.Draft draft : steps) projectStep(box, draft);
+  }
+
+  private void projectStep(LinearLayout parent, ScheduleForm.Draft draft) {
+    LinearLayout row = card(parent);
+    text(row, draft.values.get(ScheduleForm.TITLE), 16, ink, true);
+    text(row, stepRange(draft), 13, green, false);
+    row.setEnabled(!controller.busy);
+    row.setOnClickListener(
+        v -> {
+          ScheduleForm.Draft working = new ScheduleForm.Draft(draft.original);
+          working.values.putAll(draft.values);
+          ScrollView scroll = new ScrollView(this);
+          LinearLayout box = column();
+          scroll.addView(box);
+          box.addView(new ScheduleForm(this, working, true, true));
+          TextView error = text(box, "", 14, Color.rgb(170, 50, 40), false);
+          AlertDialog editor =
+              new AlertDialog.Builder(this)
+                  .setTitle("修改子任务")
+                  .setView(scroll)
+                  .setNegativeButton("返回", null)
+                  .setPositiveButton("应用修改", null)
+                  .show();
+          editor
+              .getButton(AlertDialog.BUTTON_POSITIVE)
+              .setOnClickListener(
+                  b -> {
+                    try {
+                      Event changed = working.read();
+                      if (changed.origin.deadline <= 0)
+                        throw new IllegalArgumentException("请填写子任务截止时间");
+                      draft.values.putAll(working.values);
+                      controller.reviewError = "";
+                      editor.dismiss();
+                      renderMessages();
+                    } catch (IllegalArgumentException ex) {
+                      error.setText(ex.getMessage());
+                    }
+                  });
+        });
+  }
+
+  private String stepRange(ScheduleForm.Draft draft) {
+    String start = draft.values.get(ScheduleForm.START).trim();
+    String end = draft.values.get(ScheduleForm.END).trim();
+    return start
+        + " – "
+        + (end.length() == 16 && start.regionMatches(0, end, 0, 10) ? end.substring(11) : end)
+        + "  ·  提前 "
+        + draft.values.get(ScheduleForm.LEAD)
+        + " 分钟  ·  编辑";
+  }
+
+  private static final class Slot {
+    long start, end;
+    String title, subtitle;
+    Event event;
+    boolean free;
+
+    Slot(long a, long b, String title, String subtitle) {
+      start = a;
+      end = b;
+      this.title = title;
+      this.subtitle = subtitle;
+    }
+  }
+
+  private void renderCalendar() {
+    ui.dateTitle.setText(day.format(DateTimeFormatter.ofPattern("M月d日 E", Locale.CHINA)));
+    ui.calendarDays.removeAllViews();
+    LocalDate monday = day.minusDays(day.getDayOfWeek().getValue() - 1);
+    String[] weekdays = {"一", "二", "三", "四", "五", "六", "日"};
+    for (int i = 0; i < 7; i++) {
+      LocalDate date = monday.plusDays(i);
+      Button b = new Button(this);
+      b.setText(getString(R.string.weekday_format, weekdays[i], date.getDayOfMonth()));
+      b.setTextSize(13);
+      b.setAllCaps(false);
+      b.setPadding(0, 0, 0, 0);
+      b.setContentDescription(date.toString());
+      boolean picked = date.equals(day);
+      b.setTextColor(picked ? Color.WHITE : ink);
+      b.setBackground(shape(picked ? green : Color.TRANSPARENT, 12));
+      ui.calendarDays.addView(b, new LinearLayout.LayoutParams(0, dp(56), 1));
+      b.setOnClickListener(
+          v -> {
+            day = date;
+            renderCalendar();
+            ui.calendarScroll.scrollTo(0, 0);
+          });
+    }
+    long begin = Time.at(day, 0, 0), end = begin + 1440, now = Time.now();
+    List<Slot> slots = new ArrayList<>();
+    for (Event e : controller.state.events)
+      if (e.active() && e.start < end && e.end > begin) {
+        Slot s =
+            new Slot(
+                e.departure(),
+                e.end,
+                e.title,
+                (e.location.isEmpty() ? "" : e.location + " · ")
+                    + reminderLabel(e)
+                    + (ScheduleRules.course(e) ? " · 前后各留 10 分钟通勤" : ""));
+        s.event = e;
+        slots.add(s);
+      }
+    for (Fixed f : controller.state.fixed)
+      if (f.window.start < end && f.window.end > begin)
+        slots.add(new Slot(f.window.start, f.window.end, f.title, "课程或锁定时段 · 前后各留 10 分钟通勤"));
+    for (Task t : controller.state.tasks)
+      if (!t.completed)
+        for (Window w : t.blocks)
+          if (w.start < end && w.end > begin)
+            slots.add(new Slot(w.start, w.end, t.title, "已排工作时段"));
+    int count = slots.size();
+    slots.add(new Slot(Time.at(day, 12, 0), Time.at(day, 13, 0), "午餐预留", "12:00–13:00 不安排工作与学习"));
+    slots.add(new Slot(Time.at(day, 18, 0), Time.at(day, 19, 0), "晚餐预留", "18:00–19:00 不安排工作与学习"));
+    for (Window free : Secretary.free(controller.state, day)) {
+      long cursor = Math.max(free.start, now + 11);
+      while (cursor < free.end) {
+        long limit = Math.min(free.end, (Math.floorDiv(cursor, 120) + 1) * 120);
+        if (limit - cursor < 15 && limit < free.end) {
+          cursor = limit;
+          continue;
+        }
+        Slot s = new Slot(cursor, limit, "空闲", "点击，和秘书安排这段时间");
+        s.free = true;
+        slots.add(s);
+        cursor = limit;
+      }
+    }
+    slots.sort(Comparator.comparingLong(s -> s.start));
+    ui.calendarTimeline.removeAllViews();
+    text(
+        ui.calendarTimeline, count + " 项安排 · 空闲已预留用餐、切换与课程通勤", 13, Color.rgb(120, 137, 124), false);
+    for (Slot s : slots) {
+      LinearLayout row = new LinearLayout(this);
+      row.setGravity(Gravity.TOP);
+      LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
+      rp.topMargin = dp(10);
+      ui.calendarTimeline.addView(row, rp);
+      TextView clock = new TextView(this);
+      clock.setText(getString(R.string.clock_range_format, Time.clock(s.start), Time.clock(s.end)));
+      clock.setTextColor(Color.rgb(121, 139, 124));
+      clock.setTextSize(12);
+      clock.setLineSpacing(dp(7), 1);
+      clock.setPadding(0, dp(10), dp(8), 0);
+      row.addView(clock, new LinearLayout.LayoutParams(dp(54), -2));
+      LinearLayout block = new LinearLayout(this);
+      block.setOrientation(LinearLayout.VERTICAL);
+      block.setPadding(dp(14), dp(10), dp(12), dp(10));
+      GradientDrawable background =
+          shape(s.free ? Color.rgb(243, 247, 240) : Color.rgb(224, 238, 223), 12);
+      if (s.free) background.setStroke(dp(1), Color.rgb(184, 204, 183), dp(6), dp(5));
+      block.setBackground(background);
+      block.setMinimumHeight(dp(76));
+      row.addView(block, new LinearLayout.LayoutParams(0, -2, 1));
+      text(block, s.title, 16, s.free ? green : ink, true);
+      text(block, s.subtitle, 12, Color.rgb(111, 133, 116), false);
+      if (s.free) {
+        block.setContentDescription("空闲 " + Time.format(s.start) + " 至 " + Time.clock(s.end));
+        block.setOnClickListener(
+            v -> {
+              if (controller.busy) {
+                Toast.makeText(this, "等我回复这句，再来选时间。", Toast.LENGTH_SHORT).show();
+                return;
+              }
+              controller.select(new Window(s.start, s.end));
+              page = 0;
+              render();
+              ui.composer.requestFocus();
+              ui.composer.post(
+                  () ->
+                      getSystemService(InputMethodManager.class)
+                          .showSoftInput(ui.composer, InputMethodManager.SHOW_IMPLICIT));
+            });
+      } else
+        block.setOnClickListener(
+            v -> {
+              if (s.event != null) event(s.event);
+              else
+                new AlertDialog.Builder(this)
+                    .setTitle(s.title)
+                    .setMessage(
+                        Time.format(s.start) + " 至 " + Time.format(s.end) + "\n" + s.subtitle)
+                    .setPositiveButton("知道了", null)
+                    .show();
+            });
+    }
+    if (slots.isEmpty()) text(ui.calendarTimeline, "这天还没有安排。回到对话，告诉我你想做什么。", 16, ink, false);
+  }
+
+  private String reminderLabel(Event event) {
+    for (Alarm alarm : controller.state.alarms)
+      if (alarm.eventId.equals(event.id)
+          && alarm.version == event.version
+          && !alarm.status.equals("已废止"))
+        return "提前 " + (event.origin == null ? event.bufferMinutes : event.origin.lead) + " 分钟提醒";
+    return "未设置提醒";
+  }
+
+  void event(Event e) {
+    ScheduleForm.Draft draft = new ScheduleForm.Draft(e);
+    boolean reminderEnabled = !reminderLabel(e).equals("未设置提醒");
+    LinearLayout content = new LinearLayout(this);
+    content.setOrientation(LinearLayout.VERTICAL);
+    ScheduleForm form = new ScheduleForm(this, draft, true, reminderEnabled);
+    content.addView(form);
+    TextView error = text(content, "", 14, Color.rgb(170, 50, 40), false);
+    ScrollView scroll = new ScrollView(this);
+    scroll.addView(content);
+    AlertDialog dialog =
+        new AlertDialog.Builder(this)
+            .setTitle("修改日程")
+            .setView(scroll)
+            .setPositiveButton("保存修改", null)
+            .setNeutralButton("更多操作", null)
+            .setNegativeButton("返回", null)
+            .create();
+    dialog.show();
+    dialog
+        .getButton(AlertDialog.BUTTON_NEUTRAL)
+        .setOnClickListener(
+            v ->
+                new AlertDialog.Builder(this)
+                    .setTitle(e.title)
+                    .setItems(
+                        new String[] {"标记已完成", "取消安排"},
+                        (d, which) -> {
+                          if (controller.busy) return;
+                          controller.change(e, which == 0);
+                          dialog.dismiss();
+                        })
+                    .setNegativeButton("返回", null)
+                    .show());
+    dialog
+        .getButton(AlertDialog.BUTTON_POSITIVE)
+        .setOnClickListener(
+            v -> {
+              Event edited;
+              try {
+                edited = draft.read();
+              } catch (IllegalArgumentException ex) {
+                error.setText(ex.getMessage());
+                return;
+              }
+              error.setText("正在核对并保存…");
+              form.editable(false);
+              dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+              dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(false);
+              controller.edit(
+                  edited,
+                  failure -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (failure == null) {
+                      if (page == CALENDAR) {
+                        day = LocalDate.parse(Time.format(edited.start).substring(0, 10));
+                        renderCalendar();
+                      }
+                      dialog.dismiss();
+                      Toast.makeText(this, "日程已修改", Toast.LENGTH_SHORT).show();
+                    } else {
+                      error.setText(failure);
+                      form.editable(true);
+                      dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                      dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(true);
+                    }
+                  });
+            });
+    dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+  }
+
+  private void closePanel() {
+    ui.attachmentPanel.setVisibility(View.GONE);
+  }
+
+  void navigate(int target) {
+    page = target;
+    closePanel();
+    hideKeyboard();
+    render();
+    if (page != CHAT) controller.refresh();
+  }
+
+  void toast(String value) {
+    Toast.makeText(this, value, Toast.LENGTH_LONG).show();
+  }
+
+  void pick(int which) {
+    closePanel();
+    try {
+      startActivityForResult(ChatAttachment.picker(which), which);
+    } catch (ActivityNotFoundException ex) {
+      toast("系统文件选择器不可用，可以粘贴文字。");
+    }
+  }
+
+  private void showPicture() {
+    ui.imageTray.setVisibility(controller.picture == null ? View.GONE : View.VISIBLE);
+    ui.imagePreview.setImageBitmap(controller.picture == null ? null : controller.picture.image);
+  }
+
+  private void importUri(int which, android.net.Uri uri) {
+    if (uri == null) return;
+    if (which != ChatAttachment.IMAGE) {
+      navigate(CHAT);
+      controller.importFile(uri);
+      return;
+    }
+    AlertDialog waiting =
+        new AlertDialog.Builder(this).setMessage("正在处理图片…").setCancelable(false).show();
+    UniPilotApp.WORK.execute(
+        () -> {
+          try {
+            if (which == ChatAttachment.IMAGE) {
+              ChatAttachment.Picture picture = ChatAttachment.read(getApplicationContext(), uri);
+              runOnUiThread(
+                  () -> {
+                    if (isDestroyed() || isFinishing()) return;
+                    waiting.dismiss();
+                    controller.picture = picture;
+                    showPicture();
+                  });
+            }
+          } catch (Exception ex) {
+            runOnUiThread(
+                () -> {
+                  if (isDestroyed() || isFinishing()) return;
+                  waiting.dismiss();
+                  toast(
+                      ex instanceof IllegalArgumentException
+                              || ex instanceof java.io.IOException
+                                  && ex.getMessage() != null
+                                  && ex.getMessage().matches(".*[一-龥].*")
+                          ? ex.getMessage()
+                          : "读取失败，请重新选择文件。");
+                });
+          }
+        });
+  }
+
+  void reviewText(String text) {
+    navigate(CHAT);
+    controller.importText("粘贴的任务计划", text);
+  }
+
+  void planTask() {
+    navigate(CHAT);
+    controller.promptTask();
+    ui.composer.requestFocus();
+  }
+
+  void resumeTask(Event e) {
+    navigate(CHAT);
+    controller.promptRecovery(e);
+    ui.composer.requestFocus();
+  }
+
+  LinearLayout column() {
+    LinearLayout box = new LinearLayout(this);
+    box.setOrientation(LinearLayout.VERTICAL);
+    box.setPadding(dp(18), dp(8), dp(18), dp(8));
+    return box;
+  }
+
+  LinearLayout card(LinearLayout parent) {
+    LinearLayout box = column();
+    box.setBackground(shape(Color.WHITE, 16));
+    box.setPadding(dp(15), dp(13), dp(15), dp(13));
+    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+    p.topMargin = dp(10);
+    parent.addView(box, p);
+    return box;
+  }
+
+  void tools(int target) {
+    startActivity(new Intent(this, ToolsActivity.class).putExtra("page", target));
+  }
+
+  private void clearConversation() {
+    new AlertDialog.Builder(this)
+        .setTitle("清空这段对话？")
+        .setMessage("清除聊天、草稿和待发图片，已保存的任务和日程保留。")
+        .setNegativeButton("保留", null)
+        .setPositiveButton(
+            "清空",
+            (d, w) -> {
+              if (!controller.busy) {
+                ui.composer.setText("");
+                controller.clear();
+              }
+            })
+        .show();
+  }
+
+  private void preferences() {
+    LinearLayout panel = ui.preferencesContent;
+    panel.removeAllViews();
+    LinearLayout model = card(panel);
+    text(model, "助理与模型", 18, ink, true);
+    text(model, "对话使用所选模型。图片理解需要模型支持读图。", 14, green, false);
+    button(
+        model,
+        "模型设置",
+        () ->
+            startActivity(
+                new Intent(this, ToolsActivity.class)
+                    .putExtra("page", 2)
+                    .putExtra("configureModel", true)),
+        false);
+    button(model, "语音输入", this::voiceOptions, false);
+    LinearLayout privacy = card(panel);
+    text(privacy, "隐私与个人控制", 18, ink, true);
+    text(
+        privacy,
+        !Reminders.notificationsAllowed(this)
+            ? "日程通知未开启或通知渠道已关闭"
+            : Reminders.exactAllowed(this)
+                ? "日程通知已开启，默认开始前 5 分钟提醒"
+                : "默认开始前 5 分钟提醒。精确提醒未开启，通知可能延迟。",
+        14,
+        green,
+        false);
+    if (!Reminders.notificationsAllowed(this))
+      button(
+          privacy,
+          "开启日程通知",
+          () ->
+              startActivity(
+                  new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                      .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName())),
+          true);
+    else if (Build.VERSION.SDK_INT >= 31 && !Reminders.exactAllowed(this))
+      button(
+          privacy,
+          "允许精确提醒",
+          () ->
+              startActivity(
+                  new Intent(
+                      android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                      android.net.Uri.parse("package:" + getPackageName()))),
+          true);
+    button(privacy, "安全中心", this::security, false);
+    button(privacy, "操作日志", this::audit, false);
+    button(privacy, "通知、QQ 绑定与数据管理", () -> tools(2), false);
+    LinearLayout tools = card(panel);
+    text(tools, "更多服务", 18, ink, true);
+    button(tools, "QQ 收件", () -> tools(1), false);
+    button(tools, "课程与资料", () -> tools(3), false);
+    text(panel, "UniPilot  " + BuildConfig.VERSION_NAME, 12, Color.GRAY, false);
+  }
+
+  private void security() {
+    LinearLayout box = column();
+    text(box, "日程、日志和对话在本机加密保存。分日规划在本机计算。", 15, ink, false);
+    text(box, "选择任务文件后，当前模型会理解文件内容，补充信息期间会继续使用该附件。确认任务或清空对话后不再携带附件。日程空档在本机核对。", 14, green, false);
+    if (BuildConfig.DEMO) text(box, "演示包包含预置模型凭据，仅供个人演示。", 13, green, false);
+    text(
+        box,
+        checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+            ? "麦克风已授权"
+            : "麦克风未授权",
+        14,
+        ink,
+        false);
+    button(
+        box,
+        "管理应用权限",
+        () ->
+            startActivity(
+                new Intent(
+                    android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    android.net.Uri.parse("package:" + getPackageName()))),
+        false);
+    button(box, "清空对话", this::clearConversation, false);
+    ScrollView scroll = new ScrollView(this);
+    scroll.addView(box);
+    new AlertDialog.Builder(this)
+        .setTitle("安全中心")
+        .setView(scroll)
+        .setPositiveButton("返回", null)
+        .show();
+  }
+
+  private void audit() {
+    LinearLayout box = column();
+    List<Audit> items = controller.state.audit;
+    text(box, items.isEmpty() ? "暂无操作记录" : "仅保存在本机，最多显示最近 100 条。", 14, green, false);
+    for (int i = items.size() - 1; i >= 0; i--) {
+      Audit log = items.get(i);
+      text(box, Time.format(log.at), 12, green, false);
+      text(box, log.message, 15, ink, false);
+    }
+    ScrollView scroll = new ScrollView(this);
+    scroll.addView(box);
+    new AlertDialog.Builder(this)
+        .setTitle("操作日志")
+        .setView(scroll)
+        .setPositiveButton("返回", null)
+        .show();
+  }
+
+  private void menu() {
+    PopupMenu menu = new PopupMenu(this, ui.more);
+    menu.getMenu().add("AI 导入课表");
+    menu.getMenu().add("模型与权限");
+    menu.getMenu().add("课程与资料");
+    menu.getMenu().add("QQ 收件");
+    menu.getMenu().add("清空对话");
+    menu.setOnMenuItemClickListener(
+        item -> {
+          String title = item.getTitle().toString();
+          if (title.equals("AI 导入课表")) {
+            startActivity(new Intent(this, TimetableActivity.class));
+            return true;
+          }
+          if (title.equals("清空对话")) clearConversation();
+          else
+            startActivity(
+                new Intent(this, ToolsActivity.class)
+                    .putExtra("page", title.equals("QQ 收件") ? 1 : title.equals("课程与资料") ? 3 : 2));
+          return true;
+        });
+    menu.show();
+  }
+
+  private void voiceOptions() {
+    android.content.SharedPreferences prefs = getSharedPreferences("voice", MODE_PRIVATE);
+    new AlertDialog.Builder(this)
+        .setTitle("语音输入")
+        .setSingleChoiceItems(
+            new String[] {"Vosk 离线中文 · 本机识别", "系统语音 · 可能联网"},
+            prefs.getBoolean("system", false) ? 1 : 0,
+            (d, index) -> {
+              prefs.edit().putBoolean("system", index == 1).apply();
+              d.dismiss();
+            })
+        .setNegativeButton("返回", null)
+        .show();
+  }
+
+  private void voice() {
+    closePanel();
+    hideKeyboard();
+    if (getSharedPreferences("voice", MODE_PRIVATE).getBoolean("system", false)) {
+      systemVoice();
+      return;
+    }
+    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+        != PackageManager.PERMISSION_GRANTED) {
+      requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, VOICE);
+      return;
+    }
+    if (speech != null) speech.cancel();
+    speech =
+        new OfflineVoice(
+            this,
+            value -> ui.composer.append((ui.composer.length() > 0 ? "，" : "") + value),
+            this::systemVoice);
+    speech.start();
+  }
+
+  @Override
+  public void onRequestPermissionsResult(int code, String[] permissions, int[] grants) {
+    super.onRequestPermissionsResult(code, permissions, grants);
+    if (code == 921) {
+      controller.refresh();
+      if (grants.length == 0 || grants[0] != PackageManager.PERMISSION_GRANTED)
+        toast("通知未开启，请在设置中开启日程通知。");
+    }
+    if (code == VOICE) {
+      if (grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED) voice();
+      else toast("麦克风未授权，可在设置的安全中心开启，或继续键盘输入。");
+    }
+  }
+
+  private void systemVoice() {
+    new AlertDialog.Builder(this)
+        .setTitle("说给秘书听")
+        .setMessage("使用手机系统语音服务，优先请求离线识别。部分设备可能联网。识别后可以修改文字再发送。")
+        .setNegativeButton("用键盘", null)
+        .setPositiveButton(
+            "开始说话",
+            (d, w) -> {
+              Intent intent =
+                  new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                      .putExtra(
+                          RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                          RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                      .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "zh-CN")
+                      .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+              try {
+                startActivityForResult(intent, VOICE);
+              } catch (ActivityNotFoundException ex) {
+                Toast.makeText(this, "手机没有可用的语音服务，请用键盘输入。", Toast.LENGTH_LONG).show();
+              }
+            })
+        .show();
+  }
+
+  @Override
+  protected void onActivityResult(int request, int result, Intent data) {
+    super.onActivityResult(request, result, data);
+    if (result == RESULT_OK
+        && data != null
+        && (request == ChatAttachment.IMAGE
+            || request == ChatAttachment.FILE
+            || request == ChatAttachment.PLAN)) {
+      importUri(request, data.getData());
+      return;
+    }
+    if (request == VOICE && result == RESULT_OK && data != null) {
+      ArrayList<String> lines = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+      if (lines != null && !lines.isEmpty())
+        ui.composer.append((ui.composer.length() > 0 ? "，" : "") + lines.get(0));
+    }
+  }
+
+  private void hideKeyboard() {
+    getSystemService(InputMethodManager.class)
+        .hideSoftInputFromWindow(ui.composer.getWindowToken(), 0);
+  }
+}

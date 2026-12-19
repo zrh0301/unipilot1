@@ -1,0 +1,118 @@
+{
+  "sha": "ffc7ae1686e84da944579af37f4fbef522183688",
+  "node_id": "C_kwDORyPHB9oAKGZmYzdhZTE2ODZlODRkYTk0NDU3OWFmMzdmNGZiZWY1MjIxODM2ODg",
+  "commit": {
+    "author": {
+      "name": "Patrick Zeng",
+      "email": "patrickzeng@tencent.com",
+      "date": "2026-11-20T09:29:07Z"
+    },
+    "committer": {
+      "name": "GitHub",
+      "email": "noreply@github.com",
+      "date": "2026-11-20T09:29:07Z"
+    },
+    "message": "Merge pull request #397 from Tencent/3.0.0-beta-0\n\nfix(messaging): 合入会话凭证按需加载修复",
+    "tree": {
+      "sha": "7c43c290b759696fdfd227cb133689349442d3ed",
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/trees/7c43c290b759696fdfd227cb133689349442d3ed"
+    },
+    "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/commits/ffc7ae1686e84da944579af37f4fbef522183688",
+    "comment_count": 0,
+    "verification": {
+      "verified": true,
+      "reason": "valid",
+      "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJrABLjCRC1aQ7uu5UhlAAAqbEQACoY9iEFqjj9YOA8T22i7SXY\nRljYgS21BZyyO5ViH4zCO5Ju5NHoF4sE2q5OxLyjEnNef2XLrq8aIOY9bHt20zYX\n2Lfb2wcdsgN1R4/F+Bfxr9ZofSx12unzO/SX+e5Mc1XjxvCCDMjilrQfQFvBwN2+\n8p13h3C+aAAiGvV5QPcsBg0JB9NRRALZvsoVw/HOdHHkQh/1s+j5v8DoWgN5JxT2\neOxQgpm6qLwYLK5NwPAXeWmz8b+c/GxHAiuxqAxjYypGHIyA1UZQIw6ZPBs1QdPU\noYLikoCG+BeBpnjCJMSMoC/0ffzwlioqNsRvf9V0zBKQ4gaHICt1mFjyUaoRjhwg\nkwEtnuSR6wHGoJ0RfLU6T06kn/ym92ESjtMwUcla7Lo3WtHKrMx+wQ5gAH7GrtXj\nF7FjMlPLXUTuMz4ltND7cGUbf1/1QzLMvMfaVMGgS1Zn+tclJjx8WwR0TBlv5ygE\nuyB8rBMKNH7B7cQ8ajHvC8hr7M28PLNZsExuXK9twIviYWWt47NwaJP8NZCuR4Jg\nIwgugMJQy2pBmZdFCFJSzJdUK9XM5/u0BCQLbCkY2oj+5ziDNvVErLo4XVKSYPT2\nrWg7xiU3mmR2MnohNEJ4y3/MDU5JKPyQACuiDAz9x7okrEyZ/0SC5I1489fImrFu\nB7Uy2ZTnGqSehiJ6suwF\n=2rnf\n-----END PGP SIGNATURE-----\n",
+      "payload": "tree 7c43c290b759696fdfd227cb133689349442d3ed\nparent 6486fd1f86502951a6045ac720f7f796b21691a3\nparent 808e099e47efd108c4bbc40f5fa4afc5409ca5ae\nauthor Patrick Zeng <patrickzeng@tencent.com> 1795166947 +0800\ncommitter GitHub <noreply@github.com> 1795166947 +0800\n\nMerge pull request #397 from Tencent/3.0.0-beta-0\n\nfix(messaging): 合入会话凭证按需加载修复",
+      "verified_at": "2026-11-20T09:29:07Z"
+    }
+  },
+  "url": "https://api.github.com/repos/Tencent/openclaw-weixin/commits/ffc7ae1686e84da944579af37f4fbef522183688",
+  "html_url": "https://github.com/Tencent/openclaw-weixin/commit/ffc7ae1686e84da944579af37f4fbef522183688",
+  "comments_url": "https://api.github.com/repos/Tencent/openclaw-weixin/commits/ffc7ae1686e84da944579af37f4fbef522183688/comments",
+  "author": {
+    "login": "zengyi1001",
+    "id": 5653132,
+    "node_id": "MDQ6VXNlcjU2NTMxMzI=",
+    "avatar_url": "https://avatars.githubusercontent.com/u/5653132?v=4",
+    "gravatar_id": "",
+    "url": "https://api.github.com/users/zengyi1001",
+    "html_url": "https://github.com/zengyi1001",
+    "followers_url": "https://api.github.com/users/zengyi1001/followers",
+    "following_url": "https://api.github.com/users/zengyi1001/following{/other_user}",
+    "gists_url": "https://api.github.com/users/zengyi1001/gists{/gist_id}",
+    "starred_url": "https://api.github.com/users/zengyi1001/starred{/owner}{/repo}",
+    "subscriptions_url": "https://api.github.com/users/zengyi1001/subscriptions",
+    "organizations_url": "https://api.github.com/users/zengyi1001/orgs",
+    "repos_url": "https://api.github.com/users/zengyi1001/repos",
+    "events_url": "https://api.github.com/users/zengyi1001/events{/privacy}",
+    "received_events_url": "https://api.github.com/users/zengyi1001/received_events",
+    "type": "User",
+    "user_view_type": "public",
+    "site_admin": false
+  },
+  "committer": {
+    "login": "web-flow",
+    "id": 19864447,
+    "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+    "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+    "gravatar_id": "",
+    "url": "https://api.github.com/users/web-flow",
+    "html_url": "https://github.com/web-flow",
+    "followers_url": "https://api.github.com/users/web-flow/followers",
+    "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+    "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+    "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+    "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+    "organizations_url": "https://api.github.com/users/web-flow/orgs",
+    "repos_url": "https://api.github.com/users/web-flow/repos",
+    "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+    "received_events_url": "https://api.github.com/users/web-flow/received_events",
+    "type": "User",
+    "user_view_type": "public",
+    "site_admin": false
+  },
+  "parents": [
+    {
+      "sha": "6486fd1f86502951a6045ac720f7f796b21691a3",
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/commits/6486fd1f86502951a6045ac720f7f796b21691a3",
+      "html_url": "https://github.com/Tencent/openclaw-weixin/commit/6486fd1f86502951a6045ac720f7f796b21691a3"
+    },
+    {
+      "sha": "808e099e47efd108c4bbc40f5fa4afc5409ca5ae",
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/commits/808e099e47efd108c4bbc40f5fa4afc5409ca5ae",
+      "html_url": "https://github.com/Tencent/openclaw-weixin/commit/808e099e47efd108c4bbc40f5fa4afc5409ca5ae"
+    }
+  ],
+  "stats": {
+    "total": 107,
+    "additions": 106,
+    "deletions": 1
+  },
+  "files": [
+    {
+      "sha": "e6e37ef11d1792ee74e84b50bda7e638d4d23cc7",
+      "filename": "src/messaging/context-token-reload.test.ts",
+      "status": "added",
+      "additions": 75,
+      "deletions": 0,
+      "changes": 75,
+      "blob_url": "https://github.com/Tencent/openclaw-weixin/blob/ffc7ae1686e84da944579af37f4fbef522183688/src%2Fmessaging%2Fcontext-token-reload.test.ts",
+      "raw_url": "https://github.com/Tencent/openclaw-weixin/raw/ffc7ae1686e84da944579af37f4fbef522183688/src%2Fmessaging%2Fcontext-token-reload.test.ts",
+      "contents_url": "https://api.github.com/repos/Tencent/openclaw-weixin/contents/src%2Fmessaging%2Fcontext-token-reload.test.ts?ref=ffc7ae1686e84da944579af37f4fbef522183688",
+      "patch": "@@ -0,0 +1,75 @@\n+import fs from \"node:fs\";\n+import os from \"node:os\";\n+import path from \"node:path\";\n+\n+import { afterEach, beforeEach, describe, expect, it, vi } from \"vitest\";\n+\n+vi.mock(\"../util/logger.js\", () => ({\n+  logger: {\n+    info: vi.fn(),\n+    debug: vi.fn(),\n+    warn: vi.fn(),\n+    error: vi.fn(),\n+  },\n+}));\n+\n+// A fresh module instance stands in for a process that never ran startAccount\n+// (e.g. `openclaw message send` or cron delivery outside the gateway).\n+async function freshInbound() {\n+  vi.resetModules();\n+  return import(\"./inbound.js\");\n+}\n+\n+function writeTokens(stateDir: string, accountId: string, tokens: Record<string, unknown>) {\n+  const dir = path.join(stateDir, \"openclaw-weixin\", \"accounts\");\n+  fs.mkdirSync(dir, { recursive: true });\n+  fs.writeFileSync(path.join(dir, `${accountId}.context-tokens.json`), JSON.stringify(tokens));\n+}\n+\n+describe(\"context token reload on miss\", () => {\n+  let stateDir: string;\n+  let prevStateDir: string | undefined;\n+\n+  beforeEach(() => {\n+    prevStateDir = process.env.OPENCLAW_STATE_DIR;\n+    stateDir = fs.mkdtempSync(path.join(os.tmpdir(), \"weixin-ctx-\"));\n+    process.env.OPENCLAW_STATE_DIR = stateDir;\n+  });\n+\n+  afterEach(() => {\n+    if (prevStateDir === undefined) delete process.env.OPENCLAW_STATE_DIR;\n+    else process.env.OPENCLAW_STATE_DIR = prevStateDir;\n+    fs.rmSync(stateDir, { recursive: true, force: true });\n+  });\n+\n+  it(\"getContextToken reads a persisted token without restoreContextTokens\", async () => {\n+    writeTokens(stateDir, \"bot\", { \"User@im.wechat\": \"tok-1\" });\n+    const inbound = await freshInbound();\n+    expect(inbound.getContextToken(\"bot\", \"User@im.wechat\")).toBe(\"tok-1\");\n+  });\n+\n+  it(\"findAccountIdsByContextToken sees persisted tokens\", async () => {\n+    writeTokens(stateDir, \"bot\", { \"User@im.wechat\": \"tok-1\" });\n+    const inbound = await freshInbound();\n+    expect(inbound.findAccountIdsByContextToken([\"bot\", \"other\"], \"User@im.wechat\")).toEqual([\n+      \"bot\",\n+    ]);\n+  });\n+\n+  it(\"does not overwrite a token already held in memory\", async () => {\n+    const inbound = await freshInbound();\n+    inbound.setContextToken(\"bot\", \"User@im.wechat\", \"fresh\");\n+    writeTokens(stateDir, \"bot\", { \"User@im.wechat\": \"stale\", \"Other@im.wechat\": \"tok-2\" });\n+    expect(inbound.getContextToken(\"bot\", \"Other@im.wechat\")).toBe(\"tok-2\");\n+    expect(inbound.getContextToken(\"bot\", \"User@im.wechat\")).toBe(\"fresh\");\n+  });\n+\n+  it(\"returns undefined when no file exists or the file is invalid\", async () => {\n+    const inbound = await freshInbound();\n+    expect(inbound.getContextToken(\"bot\", \"User@im.wechat\")).toBeUndefined();\n+    const dir = path.join(stateDir, \"openclaw-weixin\", \"accounts\");\n+    fs.mkdirSync(dir, { recursive: true });\n+    fs.writeFileSync(path.join(dir, \"bad.context-tokens.json\"), \"{not json\");\n+    expect(inbound.getContextToken(\"bad\", \"User@im.wechat\")).toBeUndefined();\n+  });\n+});"
+    },
+    {
+      "sha": "4488677a441bfeb10ddb542c4f6cd8b03ad55246",
+      "filename": "src/messaging/inbound.ts",
+      "status": "modified",
+      "additions": 31,
+      "deletions": 1,
+      "changes": 32,
+      "blob_url": "https://github.com/Tencent/openclaw-weixin/blob/ffc7ae1686e84da944579af37f4fbef522183688/src%2Fmessaging%2Finbound.ts",
+      "raw_url": "https://github.com/Tencent/openclaw-weixin/raw/ffc7ae1686e84da944579af37f4fbef522183688/src%2Fmessaging%2Finbound.ts",
+      "contents_url": "https://api.github.com/repos/Tencent/openclaw-weixin/contents/src%2Fmessaging%2Finbound.ts?ref=ffc7ae1686e84da944579af37f4fbef522183688",
+      "patch": "@@ -106,8 +106,35 @@ export function setContextToken(accountId: string, userId: string, token: string\n }\n \n /** Retrieve the cached context token for a given account+user pair. */\n+/**\n+ * On an in-memory miss, reload the account's persisted tokens from disk.\n+ *\n+ * Only the gateway calls restoreContextTokens (in startAccount). Other processes\n+ * that load the plugin — `openclaw message send`, cron delivery, scripts — start\n+ * with an empty map and would send without a contextToken even though a valid\n+ * one is on disk, which the server rejects with `ret=-2 prepare failed`.\n+ * Existing in-memory entries are never overwritten.\n+ */\n+function reloadContextTokensOnMiss(accountId: string, userId: string): void {\n+  if (contextTokenStore.has(contextTokenKey(accountId, userId))) return;\n+  const filePath = resolveContextTokenFilePath(accountId);\n+  try {\n+    if (!fs.existsSync(filePath)) return;\n+    const tokens = JSON.parse(fs.readFileSync(filePath, \"utf-8\")) as Record<string, unknown>;\n+    for (const [uid, token] of Object.entries(tokens)) {\n+      const key = contextTokenKey(accountId, uid);\n+      if (typeof token === \"string\" && token && !contextTokenStore.has(key)) {\n+        contextTokenStore.set(key, token);\n+      }\n+    }\n+  } catch (err) {\n+    logger.warn(`reloadContextTokensOnMiss: failed to read ${filePath}: ${String(err)}`);\n+  }\n+}\n+\n export function getContextToken(accountId: string, userId: string): string | undefined {\n   const k = contextTokenKey(accountId, userId);\n+  reloadContextTokensOnMiss(accountId, userId);\n   const val = contextTokenStore.get(k);\n   logger.debug(\n     `getContextToken: key=${k} found=${val !== undefined} storeSize=${contextTokenStore.size}`,\n@@ -124,7 +151,10 @@ export function getContextToken(accountId: string, userId: string): string | und\n  * detect ambiguity when multiple accounts have sessions with the same user.\n  */\n export function findAccountIdsByContextToken(accountIds: string[], userId: string): string[] {\n-  return accountIds.filter((id) => contextTokenStore.has(contextTokenKey(id, userId)));\n+  return accountIds.filter((id) => {\n+    reloadContextTokensOnMiss(id, userId);\n+    return contextTokenStore.has(contextTokenKey(id, userId));\n+  });\n }\n \n // ---------------------------------------------------------------------------"
+    }
+  ]
+}

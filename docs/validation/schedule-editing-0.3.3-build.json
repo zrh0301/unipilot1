@@ -1,0 +1,152 @@
+{
+  "version": "0.3.3-demo",
+  "date": "2026-12-18",
+  "modules": {
+    "core": {
+      "counts": {
+        "tests": 98,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": [
+        {
+          "name": "cn.unipilot.core.ChangeSummaryTest",
+          "tests": 3
+        },
+        {
+          "name": "cn.unipilot.core.EvidenceTest",
+          "tests": 5
+        },
+        {
+          "name": "cn.unipilot.core.LocalChangeTest",
+          "tests": 8
+        },
+        {
+          "name": "cn.unipilot.core.ModelProposalTest",
+          "tests": 6
+        },
+        {
+          "name": "cn.unipilot.core.NoticeParserTest",
+          "tests": 5
+        },
+        {
+          "name": "cn.unipilot.core.NoticeReviewTest",
+          "tests": 9
+        },
+        {
+          "name": "cn.unipilot.core.PlannerTest",
+          "tests": 12
+        },
+        {
+          "name": "cn.unipilot.core.PublicCandidateMatcherTest",
+          "tests": 3
+        },
+        {
+          "name": "cn.unipilot.core.ScheduleEditsTest",
+          "tests": 9
+        },
+        {
+          "name": "cn.unipilot.core.SecretaryTest",
+          "tests": 9
+        },
+        {
+          "name": "cn.unipilot.core.StudyAgentTest",
+          "tests": 20
+        },
+        {
+          "name": "cn.unipilot.core.TimetableTest",
+          "tests": 9
+        }
+      ]
+    },
+    "gateway": {
+      "counts": {
+        "tests": 22,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": [
+        {
+          "name": "cn.unipilot.gateway.GatewayServerTest",
+          "tests": 5
+        },
+        {
+          "name": "cn.unipilot.gateway.GatewayStoreTest",
+          "tests": 14
+        },
+        {
+          "name": "cn.unipilot.gateway.QqSignatureTest",
+          "tests": 3
+        }
+      ]
+    },
+    "app": {
+      "counts": {
+        "tests": 42,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": [
+        {
+          "name": "cn.unipilot.app.AndroidFlowTest",
+          "tests": 13
+        },
+        {
+          "name": "cn.unipilot.app.DemoDefaultsTest",
+          "tests": 2
+        },
+        {
+          "name": "cn.unipilot.app.DemoLiveResponseTest",
+          "tests": 1
+        },
+        {
+          "name": "cn.unipilot.app.NetworkFailureTest",
+          "tests": 2
+        },
+        {
+          "name": "cn.unipilot.app.RepeatedLiveReplayTest",
+          "tests": 1
+        },
+        {
+          "name": "cn.unipilot.app.SecretaryChatTest",
+          "tests": 16
+        },
+        {
+          "name": "cn.unipilot.app.SecretaryLiveReplayTest",
+          "tests": 2
+        },
+        {
+          "name": "cn.unipilot.app.StudyFilesTest",
+          "tests": 3
+        },
+        {
+          "name": "cn.unipilot.app.TimetableImportTest",
+          "tests": 2
+        }
+      ]
+    }
+  },
+  "limitations": [
+    "Robolectric SDK 34; not tested on physical hardware",
+    "No new live model request needed for local schedule editing"
+  ],
+  "totals": {
+    "tests": 162,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "lint_issues": 0,
+  "apk": {
+    "file": "dist/UniPilot-0.3.3-demo.apk",
+    "applicationId": "cn.unipilot.app.demo",
+    "versionCode": 8,
+    "sha256": "40283ae4e2474653bc43537fc82a2fc11906668cb68680bcb30854f8d97b59fc",
+    "bytes": 4034711,
+    "same_signer_as_0_3_2": true,
+    "demo_config_unchanged": true
+  }
+}

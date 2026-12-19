@@ -1,0 +1,9 @@
+<resources>
+ <style name="Base.Theme.UniPilot" parent="android:style/Theme.Material.Light.NoActionBar">
+  <item name="android:fontFamily">sans</item><item name="android:colorAccent">#245C53</item>
+  <item name="android:windowBackground">#F5F6F2</item>
+  <item name="android:statusBarColor">#F5F6F2</item><item name="android:navigationBarColor">#F5F6F2</item>
+  <item name="android:windowLightStatusBar">true</item>
+ </style>
+ <style name="Theme.UniPilot" parent="Base.Theme.UniPilot"/>
+</resources>

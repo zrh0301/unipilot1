@@ -1,0 +1,47 @@
+[
+  {
+    "name": "cn.unipilot.core.EvidenceTest",
+    "tests": "5",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "timestamp": "2026-12-14T11:48:53.736Z",
+    "time": "0.116"
+  },
+  {
+    "name": "cn.unipilot.core.ModelProposalTest",
+    "tests": "6",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "timestamp": "2026-12-14T11:48:53.868Z",
+    "time": "0.132"
+  },
+  {
+    "name": "cn.unipilot.core.NoticeParserTest",
+    "tests": "5",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "timestamp": "2026-12-14T11:48:54.013Z",
+    "time": "0.069"
+  },
+  {
+    "name": "cn.unipilot.core.PlannerTest",
+    "tests": "12",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "timestamp": "2026-12-14T11:48:54.095Z",
+    "time": "0.298"
+  },
+  {
+    "name": "cn.unipilot.core.PublicCandidateMatcherTest",
+    "tests": "3",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "timestamp": "2026-12-14T11:48:54.406Z",
+    "time": "0.044"
+  }
+]

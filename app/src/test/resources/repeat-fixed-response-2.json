@@ -1,0 +1,27 @@
+{
+  "reply": "好，明晚读论文半小时，我帮你安排。",
+  "intent": "schedule",
+  "tasks": [
+    {
+      "id": "read_paper_tomorrow_evening",
+      "title": "读论文",
+      "kind": "study",
+      "minutes": 30,
+      "date": "2026-12-18",
+      "start": "",
+      "from": "2026-12-18 18:00",
+      "until": "2026-12-18 22:00",
+      "deadline": null,
+      "place": "",
+      "city": "",
+      "outdoor": false,
+      "lead": 10,
+      "travel": 0
+    }
+  ],
+  "assumptions": [
+    "默认安排在明晚18:00到22:00之间",
+    "时长设为30分钟"
+  ],
+  "use_selected_time": true
+}

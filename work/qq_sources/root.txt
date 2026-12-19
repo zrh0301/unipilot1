@@ -1,0 +1,18 @@
+[
+  {
+    "name": "README.md",
+    "path": "README.md",
+    "sha": "81a5e88ba417d214eacaaeb5f2e9cb51a362aa93",
+    "size": 48,
+    "url": "https://api.github.com/repos/NapNeko/NapCatQQ/contents/README.md?ref=main",
+    "html_url": "https://github.com/NapNeko/NapCatQQ/blob/main/README.md",
+    "git_url": "https://api.github.com/repos/NapNeko/NapCatQQ/git/blobs/81a5e88ba417d214eacaaeb5f2e9cb51a362aa93",
+    "download_url": "https://raw.githubusercontent.com/NapNeko/NapCatQQ/main/README.md",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/NapNeko/NapCatQQ/contents/README.md?ref=main",
+      "git": "https://api.github.com/repos/NapNeko/NapCatQQ/git/blobs/81a5e88ba417d214eacaaeb5f2e9cb51a362aa93",
+      "html": "https://github.com/NapNeko/NapCatQQ/blob/main/README.md"
+    }
+  }
+]

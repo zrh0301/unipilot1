@@ -1,0 +1,1217 @@
+Verify App Links  |  App architecture  |  Android Developers
+Skip to main content
+Essentials
+Build AI experiences
+Build AI-powered Android apps with Gemini APIs and more.
+Get started
+Get started
+Create your first app. Use Compose for UI and adaptive app development to support multiple device form factors.
+Hello, world!
+Adaptive apps
+Compose for UI
+AI-powered IDE
+Monetization with Play ↗️
+Developer Verification
+Registered App Stores
+Optimize by form factor
+Build apps that optimize the user experience on phones, tablets, foldables, cars, XR, and more.
+Phones, tablets, foldables
+Android for Cars
+Android TV
+Android XR
+Googlebook
+ChromeOS
+Wear OS
+Build by category
+Learn to build for your use case by following Google's prescriptive and opinionated guidance.
+Games
+Camera & media
+Social & messaging
+Health & fitness
+Productivity
+Enterprise apps
+Get the latest
+Stay in touch with the latest releases throughout the year, join our preview programs, and give us your feedback.
+Latest updates
+Experimental updates
+Android Studio preview
+Jetpack & Compose libraries
+Wear OS releases
+Privacy Sandbox ↗️
+Design & Plan
+Excellent Experiences
+Build the best experiences for your best users.
+Learn more
+UI Design
+Design a beautiful user interface using Android best practices.
+Design for Android
+Mobile
+Desktop experiences
+XR Headsets & XR Glasses
+AI Glasses
+Widgets
+Wear OS
+Android TV
+Android for Cars
+Architecture
+Design robust, testable, and maintainable app logic and services.
+Introduction
+Libraries
+Navigation
+Modularization
+Testing
+Kotlin Multiplatform
+Quality
+Plan for app quality and align with Play store guidelines.
+Overview
+Core value
+User experience
+Accessibility
+Technical quality
+Excellent Experiences
+Security
+Safeguard users against threats and ensure a secure Android experience.
+Overview
+Privacy
+Permissions
+Identity
+Fraud prevention
+Develop
+Build more with agents in Android
+Turn prompts into real Android experiences using your favorite agents.
+Learn more
+Get Android CLI
+Core areas
+Get the samples and docs for the features you need.
+Samples
+Multidevice support
+User interfaces
+Background work
+Data and files
+Connectivity
+All core areas ⤵️
+Tools and workflow
+Use the IDE to write and build your app, or create your own pipeline.
+Write and debug code
+Build projects
+Test your app
+Performance
+Command-line tools
+Gradle plugin API
+Android Bench
+Build with agents
+Device tech
+Write code for form factors. Connect devices and share data.
+Phones, tablets, foldables
+Googlebook
+ChromeOS
+Android for Cars
+Android TV
+Android XR
+Wear OS
+Android Health
+Better Together
+All devices ⤵️
+Libraries
+Browse API reference documentation with all the details.
+Android platform
+Jetpack libraries
+Compose libraries
+Google Play services ↗️
+Google Play SDK index ↗️
+Google Play
+Play Console
+Publish your app or game and grow your business on Google Play.
+Learn more ↗️
+Go to Play Console
+Fundamentals
+Learn how to engage users, monitize, and secure your app.
+Play Monetization
+Play Integrity
+Android vitals
+Play Policies
+Play Programs ↗️
+Games Dev Center
+Develop and deliver games. Get tools, downloads, and samples.
+Overview
+Play Asset Delivery
+Play Games Services
+Play Games on PC
+Level Up guidelines
+All Play guides ⤵️
+Libraries
+Browse API reference documentation with all the details.
+Play Feature Delivery
+Play In-app Updates
+Play In-app Reviews
+Play Install Referrer
+Google Play services ↗️
+Google Play SDK index ↗️
+All Play libraries ⤵️
+Tools & resources
+Tools for publishing, promoting, and managing your app.
+Android App Bundles
+Brand & marketing
+Play Console APIs ↗️
+Blog
+the Android Developer's Blog
+Read the latest
+Explore the authors →
+Explore categories
+Product News
+Stay in the loop with the latest updates, feature releases, and behind-the-scenes looks at how we’re evolving.
+Community
+Discover stories from our users, spotlight features, and the collaborative projects that bring us all together.
+How-tos
+From quick tips to deep-dive tutorials, these step-by-step guides are designed to help you work smarter and faster.
+Case Studies
+Real-world results from real-world users. Explore how different teams use our tools to achieve their goals.
+Events & Programs
+Get the details on upcoming webinars, workshops, meetups, and special initiatives designed to help you grow.
+Documentation
+Access detailed manuals, API references, and technical specifications to help you build and integrate with confidence.
+/
+English
+Deutsch
+Español
+Español – América Latina
+Français
+Indonesia
+Italiano
+Polski
+Português – Brasil
+Tiếng Việt
+Türkçe
+Русский
+עברית
+العربيّة
+فارسی
+हिंदी
+বাংলা
+ภาษาไทย
+中文 – 简体
+中文 – 繁體
+日本語
+한국어
+Android Studio
+App architecture
+Essentials
+More
+Design & Plan
+More
+Develop
+More
+Google Play
+More
+Blog
+More
+Android Studio
+Introduction
+Guide to app architecture
+About app architecture
+Architecture recommendations
+Learning pathway ⍈
+App fundamentals
+UI layer libraries
+About the UI layer
+UI events
+State holders and UI state
+State production
+Lifecycle-aware components
+Lifecycles
+Handle lifecycles
+ViewModel
+About ViewModel
+Create ViewModels with dependencies
+ViewModel Scoping APIs
+Saved State module for ViewModel
+ViewModel APIs cheat sheet
+Save UI states
+Coordinate state saving and restoration with SavedStateContainer
+Use Kotlin coroutines with lifecycle-aware components
+Paging Library
+About paging
+Load and display paged data
+Page from network and database
+Transform data streams
+Manage and present loading states
+Test your Paging implementation
+Migrate to Paging 3
+Domain layer
+Data layer libraries
+About the data layer
+Offline first
+DataStore
+WorkManager ⍈
+App startup
+AppState
+Overview
+Use Compose State outside the UI
+Transform
+StateStore
+Modularization
+About modularization
+Common patterns
+App resources
+About app resources
+Handle configuration changes
+Localization
+Localize your app
+Test your app with pseudolocales
+Unicode and internationalization support
+Language and locale resolution
+Per-app language preferences
+Resource types
+String
+Fonts
+More resource types
+App manifest file
+About app manifests
+<action>
+<activity>
+<activity-alias>
+<application>
+<attribution>
+<category>
+<compatible-screens>
+<data>
+<grant-uri-permission>
+<instrumentation>
+<intent-filter>
+<layout>
+<manifest>
+<meta-data>
+<path-permission>
+<permission>
+<permission-group>
+<permission-tree>
+<profileable>
+<property>
+<provider>
+<queries>
+<receiver>
+<service>
+<supports-gl-texture>
+<supports-screens>
+<uri-relative-filter-group>
+<uses-configuration>
+<uses-feature>
+<uses-library>
+<uses-native-library>
+<uses-permission>
+<uses-permission-sdk-23>
+<uses-sdk>
+App entry points
+Activities
+Introduction to activities
+The activity lifecycle
+Activity state changes
+Test your app's activities
+Tasks and the back stack
+Processes and app lifecycle
+Parcelables and bundles
+Recents screen
+Activity security
+Add app shortcuts ⍈
+App navigation
+Principles of navigation
+Navigation component
+Overview
+Navigation controller
+Design your navigation graph
+Overview
+Dialog destinations
+Activity destinations
+Nested graphs
+Deep links
+New destination types
+Type safety
+Encapsulate your code
+Global actions
+Fragments and the Kotlin DSL
+Use the Navigation editor
+Use your navigation graph
+Navigate to a destination
+Navigate with options
+Safe args
+Pass data between destinations
+Animate transitions between destinations
+Conditional navigation
+Interact programmatically with the Navigation component
+The back stack
+Overview
+Dialogs and the back stack
+Circular navigation and the back stack
+Multiple back stacks
+Integrations
+Navigate with feature modules
+Multi-module projects
+Connect UI components to NavController
+Migrate to the Navigation component
+Test navigation
+Test fragment navigation
+Test Compose navigation
+Custom back navigation
+Custom back navigation
+Predictive back gesture
+Add support for predictive back animations
+Add support for predictive back animations in Views
+Navigation Event
+Overview
+Set up development environment
+Handle back gestures and animations
+Set up a dispatcher
+Responsive design
+Handling configuration changes
+Design for different form factors
+Swipe between views
+Swipe views using ViewPager2
+Swipe views using ViewPager
+Navigation 3
+Overview
+Get started
+Understand and implement the basics
+Save and manage navigation state
+Return results
+Configure metadata
+Modularize navigation code
+Support deep links
+Overview
+Create deep link matchers
+Overview
+Match URI deep links
+Create custom matchers
+Create custom layouts using Scenes
+Overview
+Modify scenes with scene decorators
+Animate between destinations
+Apply logic or wrappers to destinations
+Migrate from Navigation 2
+Fragments
+About fragments
+Create a fragment
+Fragment manager
+Fragment transactions
+Animate transitions between fragments
+Fragment lifecycle
+Saving state with fragments
+Communicate with fragments
+Working with the app bar
+Displaying dialogs with DialogFragment
+Debug your fragments
+Test your fragments
+Deep links
+About deep links
+Create deep links
+Implement App Links
+About App Links
+Add intent filters
+Configure website associations
+Verify App Links
+Test App Links
+Troubleshoot
+App Links FAQ
+Developer tools
+Interact with other apps
+About interacting with other apps
+About intents and intent filters
+About common intents
+Google Maps intents for Android
+Send users to another app
+Get a result from an activity
+Allow other apps to start your activity
+Limit loading in on-device Android containers
+Package visibility
+About package visibility
+Know which packages are visible automatically
+Declare package visibility needs
+Fulfill common use cases
+Test package visibility
+Dependency injection
+About dependency injection
+Manual dependency injection
+Dependency injection with Hilt
+Hilt in multi-module apps
+Use Hilt with other Jetpack libraries
+Hilt testing guide
+Hilt and Dagger annotations cheat sheet
+Dagger
+Dagger basics
+Using Dagger in Android apps
+Using Dagger in multi-module apps
+Build AI experiences
+Get started
+Get started
+Hello, world!
+Adaptive apps
+Compose for UI
+AI-powered IDE
+Monetization with Play ↗️
+Developer Verification
+Registered App Stores
+Optimize by form factor
+Phones, tablets, foldables
+Android for Cars
+Android TV
+Android XR
+Googlebook
+ChromeOS
+Wear OS
+Build by category
+Games
+Camera & media
+Social & messaging
+Health & fitness
+Productivity
+Enterprise apps
+Get the latest
+Latest updates
+Experimental updates
+Android Studio preview
+Jetpack & Compose libraries
+Wear OS releases
+Privacy Sandbox ↗️
+Excellent Experiences
+Learn more
+UI Design
+Design for Android
+Mobile
+Desktop experiences
+XR Headsets & XR Glasses
+AI Glasses
+Widgets
+Wear OS
+Android TV
+Android for Cars
+Architecture
+Introduction
+Libraries
+Navigation
+Modularization
+Testing
+Kotlin Multiplatform
+Quality
+Overview
+Core value
+User experience
+Accessibility
+Technical quality
+Excellent Experiences
+Security
+Overview
+Privacy
+Permissions
+Identity
+Fraud prevention
+Build more with agents in Android
+Learn more
+Get Android CLI
+Core areas
+Samples
+Multidevice support
+User interfaces
+Background work
+Data and files
+Connectivity
+All core areas ⤵️
+Tools and workflow
+Write and debug code
+Build projects
+Test your app
+Performance
+Command-line tools
+Gradle plugin API
+Android Bench
+Build with agents
+Device tech
+Phones, tablets, foldables
+Googlebook
+ChromeOS
+Android for Cars
+Android TV
+Android XR
+Wear OS
+Android Health
+Better Together
+All devices ⤵️
+Libraries
+Android platform
+Jetpack libraries
+Compose libraries
+Google Play services ↗️
+Google Play SDK index ↗️
+Play Console
+Learn more ↗️
+Go to Play Console
+Fundamentals
+Play Monetization
+Play Integrity
+Android vitals
+Play Policies
+Play Programs ↗️
+Games Dev Center
+Overview
+Play Asset Delivery
+Play Games Services
+Play Games on PC
+Level Up guidelines
+All Play guides ⤵️
+Libraries
+Play Feature Delivery
+Play In-app Updates
+Play In-app Reviews
+Play Install Referrer
+Google Play services ↗️
+Google Play SDK index ↗️
+All Play libraries ⤵️
+Tools & resources
+Android App Bundles
+Brand & marketing
+Play Console APIs ↗️
+the Android Developer's Blog
+Read the latest
+Explore the authors →
+Explore categories
+Product News
+Community
+How-tos
+Case Studies
+Events & Programs
+Documentation
+Android Developers
+Design & Plan
+App architecture
+Verify App Links
+Stay organized with collections
+Save and categorize content based on your preferences.
+When
+android:autoVerify="true"
+is present in at least one of your app's intent
+filters, installing your app on a device that runs Android 6.0 (API level 23) or
+higher causes the system to automatically verify the hosts associated with the
+URLs in your app's intent filters. On Android 12 and higher, you
+can also
+invoke the verification process manually
+to
+test the verification logic.
+Auto verification
+The system's auto-verification involves the following:
+The system inspects all intent filters that include any of the following:
+Action:
+android.intent.action.VIEW
+Categories:
+android.intent.category.BROWSABLE
+and
+android.intent.category.DEFAULT
+Data scheme:
+http
+or
+https
+For each unique hostname found in the intent filters, Android queries
+the corresponding websites for the Digital Asset Links file at
+https://
+hostname
+/.well-known/assetlinks.json.
+Note:
+On Android 11 (API level 30) and lower, the system establishes your app as
+the default handler for the specified URL patterns only if it finds a matching
+Digital Asset Links file for
+all
+hosts in the manifest.
+After you have confirmed the list of websites to associate with your app, and
+you have confirmed that the hosted JSON file is valid, install the app on your
+device. Wait at least 20 seconds for the asynchronous verification process to
+complete. Use the following command to check whether the system verified your
+app and set the correct link handling policies:
+adb shell am start -a android.intent.action.VIEW \
+    -c android.intent.category.BROWSABLE \
+    -d "http://
+domain.name
+:
+optional_port
+"
+Manual verification
+Starting in Android 12, you can manually invoke domain
+verification for an app that's installed on a device. You can perform this
+process regardless of whether your app targets Android 12.
+Establish an internet connection
+To perform domain verification, your test device must be connected to the
+internet.
+Support the updated domain verification process
+If your app targets Android 12 or higher, the system uses the
+updated domain verification process automatically.
+Otherwise, you can manually enable the updated verification process. To do so,
+run the following command in a terminal window:
+adb shell am compat enable 175408749
+PACKAGE_NAME
+Reset the state of Android App Links on a device
+Before you manually invoke domain verification on a device, you must reset the
+state of Android App Links on the test device. To do so, run the following
+command in a terminal window:
+adb shell pm set-app-links --package
+PACKAGE_NAME
+0 all
+This command puts the device in the same state that it's in before the user
+chooses default apps for any domains.
+Invoke the domain verification process
+After you reset the state of Android App Links on a device, you can perform the
+verification itself. To do so, run the following command in a terminal window:
+adb shell pm verify-app-links --re-verify
+PACKAGE_NAME
+Note:
+Before you review the results of this command, wait a few minutes for the
+verification agent to finish the requests related to domain verification.
+Review the verification results
+After allowing some time for the verification agent to finish its requests,
+review the verification results. To do so, run the following command:
+adb shell pm get-app-links
+PACKAGE_NAME
+The output of this command is similar to the following:
+com.example.pkg:
+    ID: 01234567-89ab-cdef-0123-456789abcdef
+    Signatures: [***]
+    Domain verification state:
+      example.com: verified
+      sub.example.com: legacy_failure
+      example.net: verified
+      example.org: 1026
+The domains that successfully pass verification have a domain verification state
+of
+verified
+. Any other state indicates that the domain verification couldn't
+be performed. In particular, a state of
+none
+indicates that the verification
+agent might not have completed the verification process yet.
+The following list shows the possible return values that domain verification can
+return for a given domain:
+none
+Nothing has been recorded for this domain. Wait a few more minutes for the
+verification agent to finish the requests related to domain verification, and
+then
+invoke the domain verification process
+again.
+verified
+The domain is successfully verified for the declaring app.
+approved
+The domain was force-approved, usually by executing a shell command.
+denied
+The domain was force-denied, usually by executing a shell command.
+migrated
+The system preserved the result of a previous process that used legacy domain
+verification.
+restored
+The domain was approved after the user performed a data restore. It's assumed
+that the domain was previously verified.
+legacy_failure
+The domain was rejected by a legacy verifier. The specific failure reason is
+unknown.
+system_configured
+The domain was approved automatically by the device configuration.
+Error code of
+1024
+or greater
+Custom error code that's specific to the device's verifier.
+Double-check that you have
+established a network
+connection
+, and
+invoke the domain
+verification process
+again.
+Request the user to associate your app with a domain
+Another way for your app to get approved for a domain is to ask the user to
+associate your app with that domain.
+Note:
+On a given device, only one app at a time can be associated with a
+particular domain. If another app is already verified for the domain, the user
+must first disassociate that other app with the domain before they can associate
+your app with the domain.
+Check whether your app is already approved for the domain
+Before you prompt the user, check whether your app is the default handler for
+the domains that you define in your
+<intent-filter>
+elements. You can query
+the approval state using one of the following methods:
+The
+DomainVerificationManager
+API (at runtime).
+A command-line program (during testing).
+DomainVerificationManager
+The following code snippet demonstrates how to use the
+DomainVerificationManager
+API:
+Kotlin
+val
+context
+:
+Context
+=
+TODO
+(
+"Your activity or fragment's Context"
+)
+val
+manager
+=
+context
+.
+getSystemService
+(
+DomainVerificationManager
+::
+class
+.
+java
+)
+val
+userState
+=
+manager
+.
+getDomainVerificationUserState
+(
+context
+.
+packageName
+)
+// Domains that have passed Android App Links verification.
+val
+verifiedDomains
+=
+userState
+?.
+hostToStateMap
+?.
+filterValues
+{
+it
+==
+DomainVerificationUserState
+.
+DOMAIN_STATE_VERIFIED
+}
+// Domains that haven't passed Android App Links verification but that the
+// user has associated with an app.
+val
+selectedDomains
+=
+userState
+?.
+hostToStateMap
+?.
+filterValues
+{
+it
+==
+DomainVerificationUserState
+.
+DOMAIN_STATE_SELECTED
+}
+// All other domains.
+val
+unapprovedDomains
+=
+userState
+?.
+hostToStateMap
+?.
+filterValues
+{
+it
+==
+DomainVerificationUserState
+.
+DOMAIN_STATE_NONE
+}
+Java
+Context
+context
+=
+TODO
+(
+"Your activity or fragment's Context"
+);
+DomainVerificationManager
+manager
+=
+context
+.
+getSystemService
+(
+DomainVerificationManager
+.
+class
+);
+DomainVerificationUserState
+userState
+=
+manager
+.
+getDomainVerificationUserState
+(
+context
+.
+getPackageName
+());
+Map<String
+,
+Integer
+>
+hostToStateMap
+=
+userState
+.
+getHostToStateMap
+();
+List<String>
+verifiedDomains
+=
+new
+ArrayList
+<>
+();
+List<String>
+selectedDomains
+=
+new
+ArrayList
+<>
+();
+List<String>
+unapprovedDomains
+=
+new
+ArrayList
+<>
+();
+for
+(
+String
+key
+:
+hostToStateMap
+.
+keySet
+())
+{
+Integer
+stateValue
+=
+hostToStateMap
+.
+get
+(
+key
+);
+if
+(
+stateValue
+==
+DomainVerificationUserState
+.
+DOMAIN_STATE_VERIFIED
+)
+{
+// Domain has passed Android App Links verification.
+verifiedDomains
+.
+add
+(
+key
+);
+}
+else
+if
+(
+stateValue
+==
+DomainVerificationUserState
+.
+DOMAIN_STATE_SELECTED
+)
+{
+// Domain hasn't passed Android App Links verification, but the user
+// has associated it with an app.
+selectedDomains
+.
+add
+(
+key
+);
+}
+else
+{
+// All other domains.
+unapprovedDomains
+.
+add
+(
+key
+);
+}
+}
+Command-line program
+When testing your app during development, you can run the following command to
+query the verification state of the domains that your organization owns:
+adb shell pm get-app-links --user cur
+PACKAGE_NAME
+In the following example output, even though the app failed verification for the
+"example.org" domain, user 0 has manually approved the app in system settings,
+and no other package is verified for that domain.
+com.example.pkg:
+ID: ***
+Signatures: [***]
+Domain verification state:
+  example.com: verified
+  example.net: verified
+  example.org: 1026
+User 0:
+  Verification link handling allowed: true
+  Selection state:
+    Enabled:
+      example.org
+    Disabled:
+      example.com
+      example.net
+You can also use shell commands to simulate the process where the user selects
+which app is associated with a given domain. A full explanation of these
+commands is available from the output of
+adb shell pm
+.
+Note:
+The system can only associate one app at a time with a domain, even when
+you use shell commands. Some special cases, such as
+installing two app variants
+simultaneously
+, require special handling to open a
+given web link in the intended app.
+Provide context for the request
+Before you make this request for domain approval, provide some context for the
+user. For example, you might show them a splash screen, a dialog, or a similar
+UI element that explains to the user why your app should be the default handler
+for a particular domain.
+Make the request
+After the user understands what your app is asking them to do, make the request.
+To do so, invoke an intent that includes the
+ACTION_APP_OPEN_BY_DEFAULT_SETTINGS
+intent action, and a data string matching
+package:
+com.example.pkg
+for the target app, as shown in
+the following code snippet:
+Kotlin
+val
+context
+:
+Context
+=
+TODO
+(
+"Your activity or fragment's Context"
+)
+val
+intent
+=
+Intent
+(
+Settings
+.
+ACTION_APP_OPEN_BY_DEFAULT_SETTINGS
+,
+Uri
+.
+parse
+(
+"package:
+${
+context
+.
+packageName
+}
+"
+))
+context
+.
+startActivity
+(
+intent
+)
+Java
+Context
+context
+=
+TODO
+(
+"Your activity or fragment's Context"
+);
+Intent
+intent
+=
+new
+Intent
+(
+Settings
+.
+ACTION_APP_OPEN_BY_DEFAULT_SETTINGS
+,
+Uri
+.
+parse
+(
+"package:"
++
+context
+.
+getPackageName
+()));
+context
+.
+startActivity
+(
+intent
+);
+When the intent is invoked, users see a settings screen called
+Open by
+default
+. This screen contains a radio button called
+Open supported links
+,
+as shown in figure 1.
+When the user turns on
+Open supported links
+, a set of checkboxes appear
+under a section called
+Links to open in this app
+. From here, users can
+select the domains that they want to associate with your app. They can also
+select
+Add link
+to add domains, as shown in figure 2. When users later
+select any link within the domains that they add, the link opens in your app
+automatically.
+Figure 1.
+System settings screen where users can choose
+    which links open in your app by default.
+Figure 2.
+Dialog where users can choose additional
+    domains to associate with your app.
+Open domains in your app that your app cannot verify
+Your app's main function might be to open links as a third party, without the
+ability to verify its handled domains. If this is the case, explain to users
+that, at that time when they select a web link, they cannot choose between a
+first-party app and your (third-party) app. Users need to manually associate the
+domains with your third-party app.
+In addition, consider introducing a dialog or trampoline activity that allows
+the user to open the link in the first-party app if the user prefers to do so,
+acting as a proxy. Before setting up such a dialog or trampoline activity, set
+up your app so that it has
+package visibility
+into the first-party apps that match your app's web intent filter.
+Digital Asset Links update latency
+When you update the
+assetlinks.json
+file on your web server, the time it takes
+for these changes to be reflected on end-user devices depends on the OS version:
+Android 15 (API level 35) and higher:
+The system periodically
+re-verifies domains in the background. Changes can take up to seven days to
+propagate to all end-user devices due to the system's caching and scheduled
+re-verification.
+Android 14 (API level 34) and lower:
+The system does not perform
+periodic background re-verification. Updates to the file are typically only
+picked up when the app is installed or updated.
+Testing updates
+To force a re-verification on a specific device during testing, you can
+uninstall and reinstall the app. However, be aware that server-side caches might
+still delay the delivery of the updated
+assetlinks.json
+file to the device,
+even after reinstalling. Because the cache is time-based, the delay typically
+resolves automatically if you try again after a few hours.
+Content and code samples on this page are subject to the licenses described in the
+Content License
+. Java and OpenJDK are trademarks or registered trademarks of Oracle and/or its affiliates.
+Last updated 2026-12-01 UTC.
+[null,null,["Last updated 2026-12-01 UTC."],[],[]]
+WeChat
+Follow Android Developers on WeChat
+X
+Follow @AndroidDev on X
+YouTube
+Check out Android Developers on YouTube
+More Android
+Android
+Android for Enterprise
+Security
+Source
+News
+Blog
+Podcasts
+Discover
+Gaming
+Machine Learning
+Health & Fitness
+Camera & Media
+Privacy
+5G
+Android Devices
+Large screens
+Wear OS
+ChromeOS devices
+Android for cars
+Android TV
+Releases
+Android 17
+Android 16
+Android 15
+Android 14
+Android 13
+Android 12
+Android 11
+Documentation and Downloads
+Android Studio guide
+Developers guides
+API reference
+Download Studio
+Android NDK
+Support
+Report platform bug
+Report documentation bug
+Google Play support
+Join research studies
+Android
+Chrome
+Firebase
+Google Cloud Platform
+All products
+Privacy
+License
+Brand guidelines
+ICP证合字B2-20070004号
+Manage cookies
+Get news and tips by email
+Subscribe
+English
+Deutsch
+Español
+Español – América Latina
+Français
+Indonesia
+Italiano
+Polski
+Português – Brasil
+Tiếng Việt
+Türkçe
+Русский
+עברית
+العربيّة
+فارسی
+हिंदी
+বাংলা
+ภาษาไทย
+中文 – 简体
+中文 – 繁體
+日本語
+한국어

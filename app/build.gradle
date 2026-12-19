@@ -1,0 +1,60 @@
+plugins { id 'com.android.application' }
+android {
+ namespace 'cn.unipilot.app'
+ compileSdk 36
+ defaultConfig { applicationId 'cn.unipilot.app'; minSdk 26; targetSdk 36; versionCode 13; versionName '0.5.3' }
+ packaging { jniLibs { excludes += ['**/armeabi/**', '**/mips/**', '**/mips64/**'] } }
+ buildFeatures { viewBinding true; buildConfig true }
+ buildTypes {
+  debug { buildConfigField 'boolean', 'DEMO', 'false' }
+  release { buildConfigField 'boolean', 'DEMO', 'false' }
+  demo {
+   initWith debug
+   applicationIdSuffix '.demo'
+   versionNameSuffix '-demo'
+   signingConfig signingConfigs.debug
+   matchingFallbacks = ['debug']
+   buildConfigField 'boolean', 'DEMO', 'true'
+  }
+ }
+ sourceSets { demo { assets.srcDir rootProject.file('.local/demo-assets') } }
+ testOptions {
+  unitTests.includeAndroidResources = true
+  unitTests.all {
+   systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+   testLogging { events 'failed'; exceptionFormat 'full' }
+  }
+ }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+ implementation project(':core')
+ implementation files('libs/vosk-android-0.3.75.aar', 'libs/jna-5.18.1.aar', 'libs/exifinterface-1.4.2.aar')
+ implementation('com.tom-roush:pdfbox-android:2.0.27.0') {
+  // Text extraction only. Encrypted documents and PDF signatures are not processed.
+  exclude group: 'org.bouncycastle'
+ }
+ testImplementation project(':gateway')
+ testImplementation 'junit:junit:4.13.2'
+ testImplementation 'org.robolectric:robolectric:4.15.1'
+ implementation 'androidx.room:room-runtime:2.6.1'
+ annotationProcessor 'androidx.room:room-compiler:2.6.1'
+ implementation 'com.google.code.gson:gson:2.11.0'
+}
+
+if (project.hasProperty("enableNative")) {
+ android {
+  ndkVersion "28.2.13676358"
+  defaultConfig { ndk { abiFilters "arm64-v8a", "x86_64" } }
+  externalNativeBuild { cmake { path file("../native/CMakeLists.txt"); version "3.22.1" } }
+ }
+}
+
+// Demo credentials are supplied locally and only included in the demo variant.
+tasks.matching { it.name == 'preDemoBuild' }.configureEach {
+ doFirst {
+  if (!rootProject.file('.local/demo-assets/demo-provider.json').isFile()) {
+   throw new GradleException('缺少演示模型配置，请在本机准备 .local/demo-assets/demo-provider.json')
+  }
+ }
+}

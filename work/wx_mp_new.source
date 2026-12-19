@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>接收普通消息 - 微信开放文档 / 服务号-指南 / 能力接入 / 基础消息与订阅通知</title>
+<meta name="theme-color" content="#ffffff">
+<meta name="msapplication-TileColor" content="#ffffff">
+<link rel="icon" type="image/png" href="/doc/assets/favicon.png?v=bcc6a7a2daf94c8b">
+<link rel="apple-touch-icon" href="/doc/assets/favicon.png?v=bcc6a7a2daf94c8b">
+<meta name="description" content="当普通微信用户向公众账号发消息时，微信服务器将POST消息的XML数据包到开发者填写的URL上。 请注意： 1. 关于重试的消息排重，推荐使用msgid排重。 2. 微信服务器在五秒内收不到响应会断掉连接，并且重新发起请求，总共重试三次。假如服务器无法保证在五秒内处理并回复，可以直接回复空串，微信服务器不会对此作任何处">
+<link rel="canonical" href="https://developers.weixin.qq.com/doc/service/guide/product/message/Receiving_standard_messages.html">
+<link rel="alternate" hreflang="zh-CN" href="https://developers.weixin.qq.com/doc/service/guide/product/message/Receiving_standard_messages.html">
+<link rel="alternate" hreflang="en" href="https://developers.weixin.qq.com/doc/service/guide/product/message/Receiving_standard_messages.html?lang=en">
+<link rel="alternate" type="text/markdown" href="/doc/service/guide/product/message/Receiving_standard_messages.md">
+<link rel="alternate" type="application/atom+xml" title="微信开放文档更新" href="/doc/atom.xml">
+<meta property="og:type" content="article">
+<meta property="og:title" content="接收普通消息 - 微信开放文档 / 服务号-指南 / 能力接入 / 基础消息与订阅通知">
+<meta property="og:description" content="当普通微信用户向公众账号发消息时，微信服务器将POST消息的XML数据包到开发者填写的URL上。 请注意： 1. 关于重试的消息排重，推荐使用msgid排重。 2. 微信服务器在五秒内收不到响应会断掉连接，并且重新发起请求，总共重试三次。假如服务器无法保证在五秒内处理并回复，可以直接回复空串，微信服务器不会对此作任何处">
+<meta property="og:url" content="https://developers.weixin.qq.com/doc/service/guide/product/message/Receiving_standard_messages.html">
+<meta property="og:locale" content="zh_CN">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"接收普通消息","description":"当普通微信用户向公众账号发消息时，微信服务器将POST消息的XML数据包到开发者填写的URL上。 请注意： 1. 关于重试的消息排重，推荐使用msgid排重。 2. 微信服务器在五秒内收不到响应会断掉连接，并且重新发起请求，总共重试三次。假如服务器无法保证在五秒内处理并回复，可以直接回复空串，微信服务器不会对此作任何处","inLanguage":"zh-CN","url":"https://developers.weixin.qq.com/doc/service/guide/product/message/Receiving_standard_messages.html","dateModified":"2026-12-03T10:16:48.548Z"}</script>
+<link rel="stylesheet" href="/doc/assets/app.css?v=bcc6a7a2daf94c8b">
+
+</head>
+<body class="has-mobile-sidebar" data-path="doc/service/guide/product/message/Receiving_standard_messages" data-sector="" data-lang="zh" data-has-en="1" data-build="a95e5f80fb128792" data-feature-flags="{&quot;pjax&quot;:false,&quot;docRefs&quot;:false}">
+<div id="app"><div class="theme-container"><div class="theme-container">
+  <header class="navbar navbar_with-link">
+    <div class="navbar__left">
+      <a class="home-link" href="/doc/"><span class="logo__wrp"><span class="logo__icon"></span></span></a>
+      <span class="dot"></span>
+      <div class="dropdown-wrapper" data-island="biz-switch">
+        <a class="dropdown-title" href="/doc/"><span class="title">服务号</span><span class="arrow right"></span></a>
+        <ul class="nav-dropdown"><li class="dropdown-item"><a class="nav-link" href="/miniprogram/dev/framework/">小程序</a></li>
+<li class="dropdown-item"><a class="nav-link" href="/minigame/introduction/">小游戏</a></li>
+<li class="dropdown-item"><a class="nav-link" href="/doc/subscription/guide/">公众号</a></li>
+<li class="dropdown-item selected"><a class="nav-link" href="/doc/service/guide/">服务号</a></li>
+<li class="dropdown-item"><a class="nav-link" href="/doc/oplatform/open/intro.html">开放平台</a></li>
+<li class="dropdown-item"><a class="nav-link" href="/doc/store/shop/">微信小店</a></li>
+<li class="dropdown-item"><a class="nav-link" href="/doc/channels/">视频号</a></li>
+<li class="dropdown-item"><a class="nav-link" href="/doc/aispeech/platform/INTRODUCTION.html">智能对话</a></li>
+<li class="dropdown-item"><a class="nav-link" href="/doc/xwei/xiaowei-introduction/Introduction.html">腾讯小微</a></li>
+<li class="dropdown-item"><a class="nav-link" href="/doc/edu/introduction.html">教育平台</a></li></ul>
+      </div>
+    </div>
+    <div class="navbar__center"><nav class="nav-links"><div class="nav-item selected"><a class="nav-link" href="/doc/service/guide/">指南</a></div>
+<div class="nav-item"><a class="nav-link" href="/doc/service/api/">服务端</a></div></nav></div>
+    <div class="navbar__right">
+      <nav class="nav-links">
+        <div class="nav-item community-item"><a class="nav-link external" href="https://developers.weixin.qq.com/community/minihome/mixflow/1277775808983138305" target="_blank" rel="noopener">社区</a></div>
+        <div class="nav-item community-item"><a class="nav-link external" href="https://developers.weixin.qq.com/community/business/CategorySearch?cid=114" target="_blank" rel="noopener">学堂</a></div>
+      </nav>
+      <ul class="lang-tab"><li class="lang-tab__icon" data-island="lang-switch"><button type="button" class="lang-btn" title="Switch to English" aria-label="Switch to English"><img src="data:image/svg+xml;charset=UTF-8,%3csvg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath fill-rule='evenodd' clip-rule='evenodd' d='M14 14V20.9975C14 21.5442 13.5512 22 12.9975 22H3.00247C2.45576 22 2 21.5512 2 20.9975V11.0025C2 10.4558 2.44882 10 3.00247 10H10V3.00247C10 2.45576 10.4488 2 11.0025 2H20.9975C21.5442 2 22 2.44882 22 3.00247V12.9975C22 13.5442 21.5512 14 20.9975 14H14ZM11.2 10H12.9975C13.24 10 13.4646 10.0883 13.6395 10.2349L15.457 5H16.8438L18.8047 10.6367H17.5508L17.1211 9.26953H15.1406L14.7109 10.6367H13.9303C13.9752 10.75 14 10.8734 14 11.0025V12.8H20.8V3.2H11.2V10ZM3.2 20.8V11.2H12.8V20.8H3.2ZM10.1324 14.6969H11.2255V13.669H8.18518L8.77153 13.488C8.69914 13.184 8.49645 12.7279 8.31548 12.3877L7.18621 12.7207C7.32375 13.0102 7.45405 13.3794 7.52644 13.669H4.54402V14.6969H5.68776C6.06419 15.6741 6.52748 16.5066 7.1283 17.2016C6.39717 17.7372 5.49231 18.1137 4.38477 18.3598C4.58745 18.6059 4.90597 19.0981 5.02179 19.3515C6.16553 19.033 7.12106 18.5769 7.9101 17.9544C8.65571 18.5552 9.56057 19.004 10.6754 19.2936C10.8346 19.004 11.1459 18.5407 11.3848 18.3091C10.3351 18.0775 9.45922 17.6938 8.73533 17.1726C9.32892 16.4994 9.79221 15.6814 10.1324 14.6969ZM6.78085 14.6969H8.94528C8.69916 15.3918 8.35893 15.9782 7.93184 16.4704C7.44683 15.9565 7.06317 15.3629 6.78085 14.6969ZM16.1172 6.07812L15.3945 8.38672H16.8672L16.1445 6.07812H16.1172Z' fill='black'/%3e%3c/svg%3e" alt="" width="20" height="20"></button></li></ul>
+      <div class="navbar__mobile">
+        <button type="button" class="navbar__mobile-btn" aria-label="导航菜单"><span class="navbar__mobile-label">服务号</span></button>
+        <div class="navbar__mobile-panel">
+          <div class="links-panel__bd"><nav class="nav-links"></nav></div>
+          <div class="links-panel__ft"><ul class="lang-tab"><li class="lang-tab__icon" data-island="lang-switch"></li></ul></div>
+        </div>
+      </div>
+      <div class="search__wrp-flex" data-island="search"><div class="island-search"><button type="button" class="search-icon-btn" title="搜索" aria-label="搜索"><span class="search-icon-btn__icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M15.4529 16.4014C14.2428 17.4001 12.6915 18 11 18C7.134 18 4 14.866 4 11C4 7.134 7.134 4 11 4C14.866 4 18 7.134 18 11C18 12.7425 17.3633 14.3363 16.3099 15.5614L20.4243 19.6757L19.5757 20.5243L15.4529 16.4014ZM16.8 11C16.8 14.2033 14.2033 16.8 11 16.8C7.79674 16.8 5.2 14.2033 5.2 11C5.2 7.79676 7.79674 5.20001 11 5.20001C14.2033 5.20001 16.8 7.79676 16.8 11Z" fill="black"></path></svg></span></button></div></div>
+    </div>
+  </header>
+  <div class="subnavbar"><ul class="subnavbar__list"></ul></div>
+  <div class="main-container">
+    <div class="main-contontaier__bd">
+      <div class="sidebar__wrp">
+        <div class="sidebar-cell_mobile"><li class="subnavbar__item selected"><a href="javascript:;">指南</a></li></div>
+        <aside class="sidebar" data-island="sidebar">
+          <div class="TreeNavigation"><div class="NavigationLevel NavigationLevel--level-0"><ul><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-1"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/dev/">开发指南</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/dev/">概述</a></span></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-2"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/dev/api/">服务端 API 调用</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/dev/api/">接口调用概述</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/dev/api/limit.html">接口调用额度说明</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/dev/api/warn_guide.html">接口报警和排查指引</a></span></li></ul></div></div></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-2"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/dev/push/">消息与事件推送</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/dev/push/">消息与事件推送介绍</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/dev/push/encryption.html">消息加解密说明</a></span></li></ul></div></div></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/dev/start.html">快速入门</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/dev/migration.html">服务号「开发接口管理」升级说明</a></span></li></ul></div></div></li><li><div class="NavigationLevel NavigationLevel--level-1"><div class="NavigationLevel__parent"><span class="NavigationToggle "><span class="NavigationToggle__icon "></span></span><span class="NavigationItem NavigationItem--active"><a class="NavigationItem__router-link" href="/doc/service/guide/product/message/Receiving_standard_messages.html">能力接入</a></span></div><div class="NavigationLevel__children"><ul><li><div class="NavigationLevel NavigationLevel--level-2"><div class="NavigationLevel__parent"><span class="NavigationToggle "><span class="NavigationToggle__icon "></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/message/Receiving_standard_messages.html">基础消息与订阅通知</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/message/Receiving_standard_messages.html">接收普通消息</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/message/Receiving_event_pushes.html">接收事件推送</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/message/Passive_user_reply_message.html">被动回复用户消息</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/message/Batch_Sends.html">群发消息</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/message/One-time_subscription_info.html">一次性订阅消息</a></span></li></ul></div></div></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-2"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/menu/intro.html">自定义菜单</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/menu/intro.html">自定义菜单介绍</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/menu/Custom_Menu_Push_Events.html">自定义菜单事件推送</a></span></li></ul></div></div></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-2"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/subscription_messages/intro.html">订阅通知</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/subscription_messages/intro.html">订阅通知介绍</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/subscription_messages/push.html">订阅通知的事件推送</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/subscription_messages/category.html">服务号开放的服务类目</a></span></li></ul></div></div></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-2"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/template_message/Template_Message_Interface.html">模板消息</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/template_message/Template_Message_Interface.html">模板消息</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/template_message/Template_Message_Operation_Specifications.html">模板消息运营规范</a></span></li></ul></div></div></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/asset.html">素材管理</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/draft.html">草稿管理和商品卡片</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/comments.html">留言管理</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/publish.html">发布能力</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/unionid.html">用户管理</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/Accreditation.html">微信认证事件推送</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/mp_editor_jsapi.html">MP编辑器JS拓展</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/plugin_spec.html">微信公众平台编辑器插件开发规范</a></span></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-2"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/kf/intro.html">客服消息</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/kf/intro.html">客服消息介绍</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/kf/forwarding.html">将消息转发到客服</a></span></li></ul></div></div></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-2"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/analysis_data/analysis_data.html">数据统计</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/analysis_data/analysis_data.html">数据统计接口介绍</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/analysis_data/ad/Ad_Analysis.html">广告数据分析接口说明</a></span></li></ul></div></div></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-2"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/Intelligent_Interface/Open_API.html">智能接口</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/Intelligent_Interface/Open_API.html">智能开放接口</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/Intelligent_Interface/nlp.html">语义理解</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/Intelligent_Interface/ocr.html">OCR识别</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/Intelligent_Interface/Img_Proc.html">图像处理</a></span></li></ul></div></div></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-2"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/E_Invoice/Instruction.html">微信发票</a></span></div><div class="NavigationLevel__children"><ul><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-3"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/E_Invoice/Instruction.html">微信电子发票</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/E_Invoice/Instruction.html">业务介绍</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/E_Invoice/Choosing_Access_Mode.html">选择接入模式</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="https://pay.weixin.qq.com/doc/v3/partner/4015792553" target="_blank" rel="noopener">腾讯数电发票模式</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/E_Invoice/Self_Built_Platform_Mode_Instruction.html">商户自建平台模式</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/E_Invoice/Vendor_and_Invoicing_Platform_Mode_Instruction.html">第三方发票平台模式</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/E_Invoice/Vendor_API_List.html">商户接口列表</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/E_Invoice/Invoicing_Platform_API_List.html">开票平台接口列表</a></span></li></ul></div></div></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-3"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Quick_issuing/Introduction.html">极速开发票</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Quick_issuing/Introduction.html">方案介绍</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Quick_issuing/Access_Request.html">接入申请</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Quick_issuing/Role_and_Process_Illustrations.html">角色及流程图</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Quick_issuing/Interface_Instructions.html">接口说明</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Quick_issuing/Large-sized_QR_code_designs.html">二维码立牌设计</a></span></li></ul></div></div></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-3"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Auto-print/Business_Introduction.html">电子发票自助打印</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Auto-print/Business_Introduction.html">业务介绍</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Auto-print/API_Documentation.html">接口文档</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Auto-print/Design_Materials.html">设计素材</a></span></li></ul></div></div></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/E_Invoice/Reimbursing_Instruction.html">卡包电子发票报销</a></span></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-3"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Nontax_Bill/Introduction.html">非税票据</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Nontax_Bill/Introduction.html">业务介绍</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Nontax_Bill/Access.html">接入财政电子票据</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Nontax_Bill/API_list.html">接口列表</a></span></li></ul></div></div></li></ul></div></div></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/non_tax_pay.html">微信非税缴费</a></span></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-2"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/WeChat_Coupon_Interface.html">微信卡券</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/WeChat_Coupon_Interface.html">微信卡券接口</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Update_log.html">更新日志</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Create_a_Coupon_Voucher_or_Card.html">创建卡券</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Distributing_Coupons_Vouchers_and_Cards.html">投放卡券</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Redeeming_a_coupon_voucher_or_card.html">核销卡券</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Managing_Coupons_Vouchers_and_Cards.html">管理卡券</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Coupons_Vouchers_and_Cards_Event_Push_Messages.html">卡券事件推送</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Coupons-Mini_Program_Start_Up.html">卡券-小程序打通</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/gift_card.html">微信礼品卡</a></span></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-3"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Membership_Cards/introduction.html">会员卡专区</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Membership_Cards/introduction.html">玩法介绍</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Membership_Cards/Create_a_membership_card.html">创建会员卡</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Membership_Cards/Manage_Member_Card.html">管理会员卡</a></span></li></ul></div></div></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Special_ticket.html">特殊票券</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Card_coupons_error_code.html">卡券错误码</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Third-party_developer_mode.html">第三方开发者模式</a></span></li></ul></div></div></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/WeChat_Store.html">微信门店</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/medicalassistant.html">微信就医助手</a></span></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-2"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/elderMedical/elderMedical-api.html">微信长辈就医</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/elderMedical/elderMedical-api.html">开发文档</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/elderMedical/elderMedical-sdk.html">SDK方案</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/elderMedical/elderMedical-designstandards.html">设计规范</a></span></li></ul></div></div></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/Unique_Item_Code.html">微信“一物一码”</a></span></li></ul></div></div></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-1"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/h5/">微信网页开发</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/h5/start.html">开始开发</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/h5/auth.html">微信网页授权</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/h5/get_quota.html">微信网页授权接口调用额度提升指引</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/h5/authorization_change.html">用户授权信息变更事件推送</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/h5/jssdk.html">JS-SDK</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/h5/opentag.html">开放标签</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/h5/adapt_ios.html">iOS WKWebview网页适配</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/h5/adapt_harmonyos.html">鸿蒙网页适配</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/h5/darkmode.html">DarkMode 适配指南</a></span></li></ul></div></div></li></ul></div></div>
+        </aside>
+        <aside class="sidebar sidebar-mobile" data-island="sidebar">
+          <div class="TreeNavigation"><div class="NavigationLevel NavigationLevel--level-0"><ul><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-1"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/dev/">开发指南</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/dev/">概述</a></span></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-2"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/dev/api/">服务端 API 调用</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/dev/api/">接口调用概述</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/dev/api/limit.html">接口调用额度说明</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/dev/api/warn_guide.html">接口报警和排查指引</a></span></li></ul></div></div></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-2"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/dev/push/">消息与事件推送</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/dev/push/">消息与事件推送介绍</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/dev/push/encryption.html">消息加解密说明</a></span></li></ul></div></div></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/dev/start.html">快速入门</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/dev/migration.html">服务号「开发接口管理」升级说明</a></span></li></ul></div></div></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-1"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/message/Receiving_standard_messages.html">能力接入</a></span></div><div class="NavigationLevel__children"><ul><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-2"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/message/Receiving_standard_messages.html">基础消息与订阅通知</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/message/Receiving_standard_messages.html">接收普通消息</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/message/Receiving_event_pushes.html">接收事件推送</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/message/Passive_user_reply_message.html">被动回复用户消息</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/message/Batch_Sends.html">群发消息</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/message/One-time_subscription_info.html">一次性订阅消息</a></span></li></ul></div></div></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-2"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/menu/intro.html">自定义菜单</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/menu/intro.html">自定义菜单介绍</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/menu/Custom_Menu_Push_Events.html">自定义菜单事件推送</a></span></li></ul></div></div></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-2"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/subscription_messages/intro.html">订阅通知</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/subscription_messages/intro.html">订阅通知介绍</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/subscription_messages/push.html">订阅通知的事件推送</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/subscription_messages/category.html">服务号开放的服务类目</a></span></li></ul></div></div></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-2"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/template_message/Template_Message_Interface.html">模板消息</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/template_message/Template_Message_Interface.html">模板消息</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/template_message/Template_Message_Operation_Specifications.html">模板消息运营规范</a></span></li></ul></div></div></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/asset.html">素材管理</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/draft.html">草稿管理和商品卡片</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/comments.html">留言管理</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/publish.html">发布能力</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/unionid.html">用户管理</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/Accreditation.html">微信认证事件推送</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/mp_editor_jsapi.html">MP编辑器JS拓展</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/plugin_spec.html">微信公众平台编辑器插件开发规范</a></span></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-2"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/kf/intro.html">客服消息</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/kf/intro.html">客服消息介绍</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/kf/forwarding.html">将消息转发到客服</a></span></li></ul></div></div></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-2"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/analysis_data/analysis_data.html">数据统计</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/analysis_data/analysis_data.html">数据统计接口介绍</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/analysis_data/ad/Ad_Analysis.html">广告数据分析接口说明</a></span></li></ul></div></div></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-2"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/Intelligent_Interface/Open_API.html">智能接口</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/Intelligent_Interface/Open_API.html">智能开放接口</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/Intelligent_Interface/nlp.html">语义理解</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/Intelligent_Interface/ocr.html">OCR识别</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/Intelligent_Interface/Img_Proc.html">图像处理</a></span></li></ul></div></div></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-2"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/E_Invoice/Instruction.html">微信发票</a></span></div><div class="NavigationLevel__children"><ul><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-3"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/E_Invoice/Instruction.html">微信电子发票</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/E_Invoice/Instruction.html">业务介绍</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/E_Invoice/Choosing_Access_Mode.html">选择接入模式</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="https://pay.weixin.qq.com/doc/v3/partner/4015792553" target="_blank" rel="noopener">腾讯数电发票模式</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/E_Invoice/Self_Built_Platform_Mode_Instruction.html">商户自建平台模式</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/E_Invoice/Vendor_and_Invoicing_Platform_Mode_Instruction.html">第三方发票平台模式</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/E_Invoice/Vendor_API_List.html">商户接口列表</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/E_Invoice/Invoicing_Platform_API_List.html">开票平台接口列表</a></span></li></ul></div></div></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-3"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Quick_issuing/Introduction.html">极速开发票</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Quick_issuing/Introduction.html">方案介绍</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Quick_issuing/Access_Request.html">接入申请</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Quick_issuing/Role_and_Process_Illustrations.html">角色及流程图</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Quick_issuing/Interface_Instructions.html">接口说明</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Quick_issuing/Large-sized_QR_code_designs.html">二维码立牌设计</a></span></li></ul></div></div></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-3"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Auto-print/Business_Introduction.html">电子发票自助打印</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Auto-print/Business_Introduction.html">业务介绍</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Auto-print/API_Documentation.html">接口文档</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Auto-print/Design_Materials.html">设计素材</a></span></li></ul></div></div></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/E_Invoice/Reimbursing_Instruction.html">卡包电子发票报销</a></span></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-3"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Nontax_Bill/Introduction.html">非税票据</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Nontax_Bill/Introduction.html">业务介绍</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Nontax_Bill/Access.html">接入财政电子票据</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/weixin_invoice/Nontax_Bill/API_list.html">接口列表</a></span></li></ul></div></div></li></ul></div></div></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/non_tax_pay.html">微信非税缴费</a></span></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-2"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/WeChat_Coupon_Interface.html">微信卡券</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/WeChat_Coupon_Interface.html">微信卡券接口</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Update_log.html">更新日志</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Create_a_Coupon_Voucher_or_Card.html">创建卡券</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Distributing_Coupons_Vouchers_and_Cards.html">投放卡券</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Redeeming_a_coupon_voucher_or_card.html">核销卡券</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Managing_Coupons_Vouchers_and_Cards.html">管理卡券</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Coupons_Vouchers_and_Cards_Event_Push_Messages.html">卡券事件推送</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Coupons-Mini_Program_Start_Up.html">卡券-小程序打通</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/gift_card.html">微信礼品卡</a></span></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-3"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Membership_Cards/introduction.html">会员卡专区</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Membership_Cards/introduction.html">玩法介绍</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Membership_Cards/Create_a_membership_card.html">创建会员卡</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Membership_Cards/Manage_Member_Card.html">管理会员卡</a></span></li></ul></div></div></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Special_ticket.html">特殊票券</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Card_coupons_error_code.html">卡券错误码</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/card/Third-party_developer_mode.html">第三方开发者模式</a></span></li></ul></div></div></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/WeChat_Store.html">微信门店</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/medicalassistant.html">微信就医助手</a></span></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-2"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/elderMedical/elderMedical-api.html">微信长辈就医</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/elderMedical/elderMedical-api.html">开发文档</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/elderMedical/elderMedical-sdk.html">SDK方案</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/elderMedical/elderMedical-designstandards.html">设计规范</a></span></li></ul></div></div></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/product/Unique_Item_Code.html">微信“一物一码”</a></span></li></ul></div></div></li><li><div class="NavigationLevel NavigationLevel--closed NavigationLevel--level-1"><div class="NavigationLevel__parent"><span class="NavigationToggle NavigationToggle--closed"><span class="NavigationToggle__icon NavigationToggle__icon--closed"></span></span><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/h5/">微信网页开发</a></span></div><div class="NavigationLevel__children"><ul><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/h5/start.html">开始开发</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/h5/auth.html">微信网页授权</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/h5/get_quota.html">微信网页授权接口调用额度提升指引</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/h5/authorization_change.html">用户授权信息变更事件推送</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/h5/jssdk.html">JS-SDK</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/h5/opentag.html">开放标签</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/h5/adapt_ios.html">iOS WKWebview网页适配</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/h5/adapt_harmonyos.html">鸿蒙网页适配</a></span></li><li><span class="NavigationItem"><a class="NavigationItem__router-link" href="/doc/service/guide/h5/darkmode.html">DarkMode 适配指南</a></span></li></ul></div></div></li></ul></div></div>
+        </aside>
+      </div>
+      <div class="page__wrp">
+        <main class="page">
+          <div class="page-inner">
+            <div id="docContent">
+              <div class="Breadcrumb"><span class="breadcrumb-item"><a class="breadcrumb-inner is-link" href="/doc/service/guide/product/message/Receiving_standard_messages.html">能力接入</a><span class="breadcrumb-separator">/</span></span><span class="breadcrumb-item"><a class="breadcrumb-inner is-link" href="/doc/service/guide/product/message/Receiving_standard_messages.html">基础消息与订阅通知</a><span class="breadcrumb-separator">/</span></span><span class="breadcrumb-item"><span class="breadcrumb-inner">接收普通消息</span></span></div>
+                <div class="content custom">
+                  <div class="title-section">
+                    <div class="title-row">
+                      <h1 class="doc-title" >接收普通消息</h1>
+                      <div class="doc-actions">
+                        <span class="llm-actions" data-island="llm-actions">
+                          <button type="button" class="llm-copy">复制给 LLM</button>
+                          <a class="llm-view" href="/doc/service/guide/product/message/Receiving_standard_messages.md">查看 Markdown</a>
+                        </span>
+                      </div>
+                    </div>
+                    <p class="doc-updated">最后一次编辑于 2026-03-05</p>
+                  </div>
+                  <article id="doc-content"><p>当普通微信用户向公众账号发消息时，微信服务器将POST消息的XML数据包到开发者填写的URL上。</p>
+<p>请注意：</p>
+<ol>
+<li>关于重试的消息排重，推荐使用msgid排重。</li>
+<li>微信服务器在五秒内收不到响应会断掉连接，并且重新发起请求，总共重试三次。假如服务器无法保证在五秒内处理并回复，可以直接回复空串，微信服务器不会对此作任何处理，并且不会发起重试。详情请见“发送消息-被动回复消息”。</li>
+<li>如果开发者需要对用户消息在5秒内立即做出回应，即使用“发送消息-被动回复消息”接口向用户被动回复消息时，可以在</li>
+</ol>
+<p>公众平台官网的开发者中心处设置消息加密。开启加密后，用户发来的消息和开发者回复的消息都会被加密（但开发者通过客服接口等API调用形式向用户发送消息，则不受影响）。关于消息加解密的详细说明，请见“发送消息-被动回复消息加解密说明”。
+各消息类型的推送XML数据包结构如下：</p>
+<h2 id="文本消息">文本消息</h2>
+<pre class="language-markup"><code><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>xml</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>ToUserName</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[toUser]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>ToUserName</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>FromUserName</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[fromUser]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>FromUserName</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>CreateTime</span><span class="token punctuation">></span></span>1348831860<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>CreateTime</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>MsgType</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[text]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>MsgType</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>Content</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[this is a test]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>Content</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>MsgId</span><span class="token punctuation">></span></span>1234567890123456<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>MsgId</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>MsgDataId</span><span class="token punctuation">></span></span>xxxx<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>MsgDataId</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>Idx</span><span class="token punctuation">></span></span>xxxx<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>Idx</span><span class="token punctuation">></span></span>
+<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>xml</span><span class="token punctuation">></span></span>
+
+</code></pre>
+<div class="table-wrp"><table><thead>
+<tr>
+<th>参数</th>
+<th>描述</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ToUserName</td>
+<td>开发者微信号</td>
+</tr>
+<tr>
+<td>FromUserName</td>
+<td>发送方账号（一个OpenID）</td>
+</tr>
+<tr>
+<td>CreateTime</td>
+<td>消息创建时间 （整型）</td>
+</tr>
+<tr>
+<td>MsgType</td>
+<td>消息类型，文本为text</td>
+</tr>
+<tr>
+<td>Content</td>
+<td>文本消息内容</td>
+</tr>
+<tr>
+<td>MsgId</td>
+<td>消息id，64位整型</td>
+</tr>
+<tr>
+<td>MsgDataId</td>
+<td>消息的数据ID（消息如果来自文章时才有）</td>
+</tr>
+<tr>
+<td>Idx</td>
+<td>多图文时第几篇文章，从1开始（消息如果来自文章时才有）</td>
+</tr>
+</tbody>
+</table></div><p><a href="https://mp.weixin.qq.com/debug/cgi-bin/apiinfo?t=index&type=%E8%87%AA%E5%AE%9A%E4%B9%89%E8%8F%9C%E5%8D%95&form=%E8%87%AA%E5%AE%9A%E4%B9%89%E8%8F%9C%E5%8D%95%E5%88%9B%E5%BB%BA%E6%8E%A5%E5%8F%A3%20/menu/creat" target="_blank" rel="noopener noreferrer">使用网页调试工具调试该接口</a></p>
+<h2 id="图片消息">图片消息</h2>
+<pre class="language-markup"><code><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>xml</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>ToUserName</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[toUser]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>ToUserName</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>FromUserName</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[fromUser]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>FromUserName</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>CreateTime</span><span class="token punctuation">></span></span>1348831860<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>CreateTime</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>MsgType</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[image]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>MsgType</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>PicUrl</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[this is a url]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>PicUrl</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>MediaId</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[media_id]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>MediaId</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>MsgId</span><span class="token punctuation">></span></span>1234567890123456<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>MsgId</span><span class="token punctuation">></span></span>
+   <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>MsgDataId</span><span class="token punctuation">></span></span>xxxx<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>MsgDataId</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>Idx</span><span class="token punctuation">></span></span>xxxx<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>Idx</span><span class="token punctuation">></span></span>
+<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>xml</span><span class="token punctuation">></span></span>
+
+</code></pre>
+<div class="table-wrp"><table><thead>
+<tr>
+<th>参数</th>
+<th>描述</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ToUserName</td>
+<td>开发者微信号</td>
+</tr>
+<tr>
+<td>FromUserName</td>
+<td>发送方账号（一个OpenID）</td>
+</tr>
+<tr>
+<td>CreateTime</td>
+<td>消息创建时间 （整型）</td>
+</tr>
+<tr>
+<td>MsgType</td>
+<td>消息类型，图片为image</td>
+</tr>
+<tr>
+<td>PicUrl</td>
+<td>图片链接（由系统生成）</td>
+</tr>
+<tr>
+<td>MediaId</td>
+<td>图片消息媒体id，可以调用获取临时素材接口拉取数据。</td>
+</tr>
+<tr>
+<td>MsgId</td>
+<td>消息id，64位整型</td>
+</tr>
+<tr>
+<td>MsgDataId</td>
+<td>消息的数据ID（消息如果来自文章时才有）</td>
+</tr>
+<tr>
+<td>Idx</td>
+<td>多图文时第几篇文章，从1开始（消息如果来自文章时才有）</td>
+</tr>
+</tbody>
+</table></div><p><a href="https://mp.weixin.qq.com/debug/cgi-bin/apiinfo?t=index&type=%E8%87%AA%E5%AE%9A%E4%B9%89%E8%8F%9C%E5%8D%95&form=%E8%87%AA%E5%AE%9A%E4%B9%89%E8%8F%9C%E5%8D%95%E5%88%9B%E5%BB%BA%E6%8E%A5%E5%8F%A3%20/menu/creat" target="_blank" rel="noopener noreferrer">使用网页调试工具调试该接口</a></p>
+<h2 id="语音消息">语音消息</h2>
+<pre class="language-markup"><code><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>xml</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>ToUserName</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[toUser]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>ToUserName</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>FromUserName</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[fromUser]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>FromUserName</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>CreateTime</span><span class="token punctuation">></span></span>1357290913<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>CreateTime</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>MsgType</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[voice]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>MsgType</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>MediaId</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[media_id]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>MediaId</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>Format</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[Format]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>Format</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>MsgId</span><span class="token punctuation">></span></span>1234567890123456<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>MsgId</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>MsgDataId</span><span class="token punctuation">></span></span>xxxx<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>MsgDataId</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>Idx</span><span class="token punctuation">></span></span>xxxx<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>Idx</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>MediaId16K</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[media_id_16k]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>MediaId16K</span><span class="token punctuation">></span></span>
+<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>xml</span><span class="token punctuation">></span></span>
+
+</code></pre>
+<div class="table-wrp"><table><thead>
+<tr>
+<th>参数</th>
+<th>描述</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ToUserName</td>
+<td>开发者微信号</td>
+</tr>
+<tr>
+<td>FromUserName</td>
+<td>发送方账号（一个OpenID）</td>
+</tr>
+<tr>
+<td>CreateTime</td>
+<td>消息创建时间 （整型）</td>
+</tr>
+<tr>
+<td>MsgType</td>
+<td>语音为voice</td>
+</tr>
+<tr>
+<td>MediaId</td>
+<td>语音消息媒体id，可以调用获取临时素材接口拉取数据，Format为amr时返回8K采样率amr语音。</td>
+</tr>
+<tr>
+<td>Format</td>
+<td>语音格式，如amr，speex等</td>
+</tr>
+<tr>
+<td>MsgId</td>
+<td>消息id，64位整型</td>
+</tr>
+<tr>
+<td>MsgDataId</td>
+<td>消息的数据ID（消息如果来自文章时才有）</td>
+</tr>
+<tr>
+<td>Idx</td>
+<td>多图文时第几篇文章，从1开始（消息如果来自文章时才有）</td>
+</tr>
+<tr>
+<td>MediaId16K</td>
+<td>16K采样率语音消息媒体id，可以调用获取临时素材接口拉取数据，返回16K采样率amr/speex语音。</td>
+</tr>
+</tbody>
+</table></div><p><a href="https://mp.weixin.qq.com/debug/cgi-bin/apiinfo?t=index&type=%E8%87%AA%E5%AE%9A%E4%B9%89%E8%8F%9C%E5%8D%95&form=%E8%87%AA%E5%AE%9A%E4%B9%89%E8%8F%9C%E5%8D%95%E5%88%9B%E5%BB%BA%E6%8E%A5%E5%8F%A3%20/menu/creat" target="_blank" rel="noopener noreferrer">使用网页调试工具调试该接口</a></p>
+<h2 id="视频消息">视频消息</h2>
+<pre class="language-markup"><code><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>xml</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>ToUserName</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[toUser]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>ToUserName</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>FromUserName</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[fromUser]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>FromUserName</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>CreateTime</span><span class="token punctuation">></span></span>1357290913<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>CreateTime</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>MsgType</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[video]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>MsgType</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>MediaId</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[media_id]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>MediaId</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>ThumbMediaId</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[thumb_media_id]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>ThumbMediaId</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>MsgId</span><span class="token punctuation">></span></span>1234567890123456<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>MsgId</span><span class="token punctuation">></span></span>
+   <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>MsgDataId</span><span class="token punctuation">></span></span>xxxx<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>MsgDataId</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>Idx</span><span class="token punctuation">></span></span>xxxx<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>Idx</span><span class="token punctuation">></span></span>
+<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>xml</span><span class="token punctuation">></span></span>
+
+</code></pre>
+<div class="table-wrp"><table><thead>
+<tr>
+<th>参数</th>
+<th>描述</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ToUserName</td>
+<td>开发者微信号</td>
+</tr>
+<tr>
+<td>FromUserName</td>
+<td>发送方账号（一个OpenID）</td>
+</tr>
+<tr>
+<td>CreateTime</td>
+<td>消息创建时间 （整型）</td>
+</tr>
+<tr>
+<td>MsgType</td>
+<td>视频为video</td>
+</tr>
+<tr>
+<td>MediaId</td>
+<td>视频消息媒体id，可以调用获取临时素材接口拉取数据。</td>
+</tr>
+<tr>
+<td>ThumbMediaId</td>
+<td>视频消息缩略图的媒体id，可以调用多媒体文件下载接口拉取数据。</td>
+</tr>
+<tr>
+<td>MsgId</td>
+<td>消息id，64位整型</td>
+</tr>
+<tr>
+<td>MsgDataId</td>
+<td>消息的数据ID（消息如果来自文章时才有）</td>
+</tr>
+<tr>
+<td>Idx</td>
+<td>多图文时第几篇文章，从1开始（消息如果来自文章时才有）</td>
+</tr>
+</tbody>
+</table></div><p><a href="https://mp.weixin.qq.com/debug/cgi-bin/apiinfo?t=index&type=%E8%87%AA%E5%AE%9A%E4%B9%89%E8%8F%9C%E5%8D%95&form=%E8%87%AA%E5%AE%9A%E4%B9%89%E8%8F%9C%E5%8D%95%E5%88%9B%E5%BB%BA%E6%8E%A5%E5%8F%A3%20/menu/creat" target="_blank" rel="noopener noreferrer">使用网页调试工具调试该接口</a></p>
+<h2 id="小视频消息">小视频消息</h2>
+<pre class="language-markup"><code><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>xml</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>ToUserName</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[toUser]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>ToUserName</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>FromUserName</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[fromUser]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>FromUserName</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>CreateTime</span><span class="token punctuation">></span></span>1357290913<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>CreateTime</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>MsgType</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[shortvideo]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>MsgType</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>MediaId</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[media_id]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>MediaId</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>ThumbMediaId</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[thumb_media_id]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>ThumbMediaId</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>MsgId</span><span class="token punctuation">></span></span>1234567890123456<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>MsgId</span><span class="token punctuation">></span></span>
+   <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>MsgDataId</span><span class="token punctuation">></span></span>xxxx<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>MsgDataId</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>Idx</span><span class="token punctuation">></span></span>xxxx<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>Idx</span><span class="token punctuation">></span></span>
+<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>xml</span><span class="token punctuation">></span></span>
+
+</code></pre>
+<div class="table-wrp"><table><thead>
+<tr>
+<th>参数</th>
+<th>描述</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ToUserName</td>
+<td>开发者微信号</td>
+</tr>
+<tr>
+<td>FromUserName</td>
+<td>发送方账号（一个OpenID）</td>
+</tr>
+<tr>
+<td>CreateTime</td>
+<td>消息创建时间 （整型）</td>
+</tr>
+<tr>
+<td>MsgType</td>
+<td>小视频为shortvideo</td>
+</tr>
+<tr>
+<td>MediaId</td>
+<td>视频消息媒体id，可以调用获取临时素材接口拉取数据。</td>
+</tr>
+<tr>
+<td>ThumbMediaId</td>
+<td>视频消息缩略图的媒体id，可以调用获取临时素材接口拉取数据。</td>
+</tr>
+<tr>
+<td>MsgId</td>
+<td>消息id，64位整型</td>
+</tr>
+<tr>
+<td>MsgDataId</td>
+<td>消息的数据ID（消息如果来自文章时才有）</td>
+</tr>
+<tr>
+<td>Idx</td>
+<td>多图文时第几篇文章，从1开始（消息如果来自文章时才有）</td>
+</tr>
+</tbody>
+</table></div><p><a href="https://mp.weixin.qq.com/debug/cgi-bin/apiinfo?t=index&type=%E8%87%AA%E5%AE%9A%E4%B9%89%E8%8F%9C%E5%8D%95&form=%E8%87%AA%E5%AE%9A%E4%B9%89%E8%8F%9C%E5%8D%95%E5%88%9B%E5%BB%BA%E6%8E%A5%E5%8F%A3%20/menu/creat" target="_blank" rel="noopener noreferrer">使用网页调试工具调试该接口</a></p>
+<h2 id="地理位置消息">地理位置消息</h2>
+<pre class="language-markup"><code><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>xml</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>ToUserName</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[toUser]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>ToUserName</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>FromUserName</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[fromUser]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>FromUserName</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>CreateTime</span><span class="token punctuation">></span></span>1351776360<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>CreateTime</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>MsgType</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[location]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>MsgType</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>Location_X</span><span class="token punctuation">></span></span>23.134521<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>Location_X</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>Location_Y</span><span class="token punctuation">></span></span>113.358803<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>Location_Y</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>Scale</span><span class="token punctuation">></span></span>20<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>Scale</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>Label</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[位置信息]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>Label</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>MsgId</span><span class="token punctuation">></span></span>1234567890123456<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>MsgId</span><span class="token punctuation">></span></span>
+   <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>MsgDataId</span><span class="token punctuation">></span></span>xxxx<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>MsgDataId</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>Idx</span><span class="token punctuation">></span></span>xxxx<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>Idx</span><span class="token punctuation">></span></span>
+<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>xml</span><span class="token punctuation">></span></span>
+
+</code></pre>
+<div class="table-wrp"><table><thead>
+<tr>
+<th>参数</th>
+<th>描述</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ToUserName</td>
+<td>开发者微信号</td>
+</tr>
+<tr>
+<td>FromUserName</td>
+<td>发送方账号（一个OpenID）</td>
+</tr>
+<tr>
+<td>CreateTime</td>
+<td>消息创建时间 （整型）</td>
+</tr>
+<tr>
+<td>MsgType</td>
+<td>消息类型，地理位置为location</td>
+</tr>
+<tr>
+<td>Location_X</td>
+<td>地理位置纬度</td>
+</tr>
+<tr>
+<td>Location_Y</td>
+<td>地理位置经度</td>
+</tr>
+<tr>
+<td>Scale</td>
+<td>地图缩放大小</td>
+</tr>
+<tr>
+<td>Label</td>
+<td>地理位置信息</td>
+</tr>
+<tr>
+<td>MsgId</td>
+<td>消息id，64位整型</td>
+</tr>
+<tr>
+<td>MsgDataId</td>
+<td>消息的数据ID（消息如果来自文章时才有）</td>
+</tr>
+<tr>
+<td>Idx</td>
+<td>多图文时第几篇文章，从1开始（消息如果来自文章时才有）</td>
+</tr>
+</tbody>
+</table></div><p><a href="https://mp.weixin.qq.com/debug/cgi-bin/apiinfo?t=index&type=%E8%87%AA%E5%AE%9A%E4%B9%89%E8%8F%9C%E5%8D%95&form=%E8%87%AA%E5%AE%9A%E4%B9%89%E8%8F%9C%E5%8D%95%E5%88%9B%E5%BB%BA%E6%8E%A5%E5%8F%A3%20/menu/creat" target="_blank" rel="noopener noreferrer">使用网页调试工具调试该接口</a></p>
+<h2 id="链接消息">链接消息</h2>
+<pre class="language-markup"><code><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>xml</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>ToUserName</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[toUser]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>ToUserName</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>FromUserName</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[fromUser]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>FromUserName</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>CreateTime</span><span class="token punctuation">></span></span>1351776360<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>CreateTime</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>MsgType</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[link]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>MsgType</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>Title</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[公众平台官网链接]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>Title</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>Description</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[公众平台官网链接]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>Description</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>Url</span><span class="token punctuation">></span></span><span class="token cdata">&lt;![CDATA[url]]></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>Url</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>MsgId</span><span class="token punctuation">></span></span>1234567890123456<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>MsgId</span><span class="token punctuation">></span></span>
+   <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>MsgDataId</span><span class="token punctuation">></span></span>xxxx<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>MsgDataId</span><span class="token punctuation">></span></span>
+  <span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>Idx</span><span class="token punctuation">></span></span>xxxx<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>Idx</span><span class="token punctuation">></span></span>
+<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>xml</span><span class="token punctuation">></span></span>
+
+</code></pre>
+<div class="table-wrp"><table><thead>
+<tr>
+<th>参数</th>
+<th>描述</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ToUserName</td>
+<td>接收方微信号</td>
+</tr>
+<tr>
+<td>FromUserName</td>
+<td>发送方微信号，若为普通用户，则是一个OpenID</td>
+</tr>
+<tr>
+<td>CreateTime</td>
+<td>消息创建时间</td>
+</tr>
+<tr>
+<td>MsgType</td>
+<td>消息类型，链接为link</td>
+</tr>
+<tr>
+<td>Title</td>
+<td>消息标题</td>
+</tr>
+<tr>
+<td>Description</td>
+<td>消息描述</td>
+</tr>
+<tr>
+<td>Url</td>
+<td>消息链接</td>
+</tr>
+<tr>
+<td>MsgId</td>
+<td>消息id，64位整型</td>
+</tr>
+<tr>
+<td>MsgDataId</td>
+<td>消息的数据ID（消息如果来自文章时才有）</td>
+</tr>
+<tr>
+<td>Idx</td>
+<td>多图文时第几篇文章，从1开始（消息如果来自文章时才有）</td>
+</tr>
+</tbody>
+</table></div><p><a href="https://mp.weixin.qq.com/debug/cgi-bin/apiinfo?t=index&type=%E8%87%AA%E5%AE%9A%E4%B9%89%E8%8F%9C%E5%8D%95&form=%E8%87%AA%E5%AE%9A%E4%B9%89%E8%8F%9C%E5%8D%95%E5%88%9B%E5%BB%BA%E6%8E%A5%E5%8F%A3%20/menu/creat" target="_blank" rel="noopener noreferrer">使用网页调试工具调试该接口</a></p>
+</article>
+                </div>
+              </div>
+              <div class="related" data-island="appendix"></div>
+              <footer class="footer"><ul class="footer-links"><li class="footer-link"><a href="https://www.tencent.com" target="_blank" rel="noopener">关于腾讯</a></li><li class="footer-link"><a href="/doc/">文档中心</a></li><li class="footer-link"><a href="https://kf.qq.com" target="_blank" rel="noopener">客服中心</a></li><li class="footer-link"><a href="https://kf.qq.com/faq/17030722muuu170307MFBny2.html" target="_blank" rel="noopener">辟谣中心</a></li></ul>
+                <span class="copyright">Copyright © 2012-2026 Tencent. All Rights Reserved.</span>
+              </footer>
+          </div>
+          <div class="markdown_nav_box" data-island="toc"><ul class="markdown_nav"><li class="markdown_nav_item"><a class="markdown_nav_item_inner" href="#文本消息">文本消息</a></li><li class="markdown_nav_item"><a class="markdown_nav_item_inner" href="#图片消息">图片消息</a></li><li class="markdown_nav_item"><a class="markdown_nav_item_inner" href="#语音消息">语音消息</a></li><li class="markdown_nav_item"><a class="markdown_nav_item_inner" href="#视频消息">视频消息</a></li><li class="markdown_nav_item"><a class="markdown_nav_item_inner" href="#小视频消息">小视频消息</a></li><li class="markdown_nav_item"><a class="markdown_nav_item_inner" href="#地理位置消息">地理位置消息</a></li><li class="markdown_nav_item"><a class="markdown_nav_item_inner" href="#链接消息">链接消息</a></li></ul></div>
+        </main>
+      </div>
+      <div class="markdown_mask"></div>
+    </div>
+  </div>
+  <div class="fixed-btns">
+    <a class="fixed-btn fixed-btn__feedback" href="https://developers.weixin.qq.com/community/blog/create/1?blocktype=1&questionCategory=2285&module=officialDoc&isnew=1" target="_blank" rel="noopener">
+      <div class="fixed-btn__inner"><span class="fixed-btn__icon"></span><span class="fixed-btn__text">反馈</span></div>
+    </a>
+    <a href="javascript:;" class="fixed-btn fixed-btn__top" style="display:none;" aria-label="回到顶部">
+      <div class="fixed-btn__inner"><span class="fixed-btn__icon"></span></div>
+    </a>
+  </div>
+</div></div></div>
+<span data-island="code-copy"></span>
+<span data-island="page-translate" hidden></span>
+<script src="/doc/assets/app.js?v=bcc6a7a2daf94c8b" defer></script>
+</body>
+</html>

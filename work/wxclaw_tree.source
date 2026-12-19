@@ -1,0 +1,1082 @@
+{
+  "sha": "ffc7ae1686e84da944579af37f4fbef522183688",
+  "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/trees/ffc7ae1686e84da944579af37f4fbef522183688",
+  "tree": [
+    {
+      "path": ".github",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "0d793ad50ba10112329f85774cec16bc1fa09d83",
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/trees/0d793ad50ba10112329f85774cec16bc1fa09d83"
+    },
+    {
+      "path": ".github/workflows",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "3af5d3231200d59d2400f1157d8eb0f3f4efcfa7",
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/trees/3af5d3231200d59d2400f1157d8eb0f3f4efcfa7"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7b3a9f4e029405f5aa9b41d1af576cc9fdb605b8",
+      "size": 4045,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/7b3a9f4e029405f5aa9b41d1af576cc9fdb605b8"
+    },
+    {
+      "path": ".gitignore",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "15a48a18a092ad373fd85977305dcc75c279504d",
+      "size": 117,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/15a48a18a092ad373fd85977305dcc75c279504d"
+    },
+    {
+      "path": ".oxfmtrc.jsonc",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6f9b711c313c145c83845e9f147878022f6b171a",
+      "size": 523,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/6f9b711c313c145c83845e9f147878022f6b171a"
+    },
+    {
+      "path": ".oxlintrc.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a1107f8eb37f65f2bcfdca71a24008f1d19f165d",
+      "size": 150,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/a1107f8eb37f65f2bcfdca71a24008f1d19f165d"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3647d53b8409b7a0eb0413ec96610e6382ff0e83",
+      "size": 17383,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/3647d53b8409b7a0eb0413ec96610e6382ff0e83"
+    },
+    {
+      "path": "CHANGELOG.zh_CN.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2b89f15aada3d292dc7b0b8a60d4fc159202e47c",
+      "size": 16779,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/2b89f15aada3d292dc7b0b8a60d4fc159202e47c"
+    },
+    {
+      "path": "LICENSE",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b963c3cd222ccbd6e93e4f10a5062e38096e2ce9",
+      "size": 1301,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/b963c3cd222ccbd6e93e4f10a5062e38096e2ce9"
+    },
+    {
+      "path": "README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e6a0d7c8825890d02912e659fb05ac8dce82b215",
+      "size": 19591,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/e6a0d7c8825890d02912e659fb05ac8dce82b215"
+    },
+    {
+      "path": "README.zh_CN.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "994cd980df4917fd18e6dc029a8a467379112838",
+      "size": 16988,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/994cd980df4917fd18e6dc029a8a467379112838"
+    },
+    {
+      "path": "docs",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "86a61a1cb200d6312d532d7957683404ba30d50a",
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/trees/86a61a1cb200d6312d532d7957683404ba30d50a"
+    },
+    {
+      "path": "docs/ci.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ccb10fe63b2fa9dde7bbd659ae96ed39fa50ca58",
+      "size": 3169,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/ccb10fe63b2fa9dde7bbd659ae96ed39fa50ca58"
+    },
+    {
+      "path": "docs/ci_zh_CN.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "05024df5c3fc0f694ca71ff912af9a3697c9684f",
+      "size": 2935,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/05024df5c3fc0f694ca71ff912af9a3697c9684f"
+    },
+    {
+      "path": "docs/development.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b2b086c0a5c6ae09531b4768e02a3c0f58d80611",
+      "size": 4088,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/b2b086c0a5c6ae09531b4768e02a3c0f58d80611"
+    },
+    {
+      "path": "docs/development_zh_CN.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0fa09c260e5d9d14908ce62e1efb50092f8bcabe",
+      "size": 3681,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/0fa09c260e5d9d14908ce62e1efb50092f8bcabe"
+    },
+    {
+      "path": "docs/protocol.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1e36c52733962b6455a8fd7544b10b261c95b421",
+      "size": 31277,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/1e36c52733962b6455a8fd7544b10b261c95b421"
+    },
+    {
+      "path": "docs/protocol_zh_CN.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d9fa09e65698ab94d09d0872c4403b4c04a663c0",
+      "size": 29574,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/d9fa09e65698ab94d09d0872c4403b4c04a663c0"
+    },
+    {
+      "path": "docs/quote-cache_zh_CN.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "794e94149d863a0c3353f373a54bda9ed66777a0",
+      "size": 8609,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/794e94149d863a0c3353f373a54bda9ed66777a0"
+    },
+    {
+      "path": "docs/release-notes-bot-realname-auth_zh_CN.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "12cca25700d37e1bf07a5452acb82980a7681b53",
+      "size": 11713,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/12cca25700d37e1bf07a5452acb82980a7681b53"
+    },
+    {
+      "path": "index.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d9cb4c53c2774334d239f2ef27bf4cf191185e4c",
+      "size": 644,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/d9cb4c53c2774334d239f2ef27bf4cf191185e4c"
+    },
+    {
+      "path": "index.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e8310c4f2a73f8c446410adcad3295875595e8ca",
+      "size": 815,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/e8310c4f2a73f8c446410adcad3295875595e8ca"
+    },
+    {
+      "path": "openclaw.plugin.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2040cd92326415b2930d9b7a1002795bb6cdb24a",
+      "size": 440,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/2040cd92326415b2930d9b7a1002795bb6cdb24a"
+    },
+    {
+      "path": "package-lock.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ae4e4af3043af52f7aa8667390408b485bd3a45e",
+      "size": 275945,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/ae4e4af3043af52f7aa8667390408b485bd3a45e"
+    },
+    {
+      "path": "package.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0d6e860d2a8a3189eb08d2a086e9ee7162f4c42c",
+      "size": 2038,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/0d6e860d2a8a3189eb08d2a086e9ee7162f4c42c"
+    },
+    {
+      "path": "src",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "872506a47cd3d1f06bbe65913816f324efa40e23",
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/trees/872506a47cd3d1f06bbe65913816f324efa40e23"
+    },
+    {
+      "path": "src/api",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "3e4ec48925c49a312e52ebccc454e62185a8ad9c",
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/trees/3e4ec48925c49a312e52ebccc454e62185a8ad9c"
+    },
+    {
+      "path": "src/api/api-body-deadline.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "85540e2c267caa29078b89369eae5a002d2ac7e3",
+      "size": 1833,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/85540e2c267caa29078b89369eae5a002d2ac7e3"
+    },
+    {
+      "path": "src/api/api.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a9dc14d813edd722792086e9bbea571c9292f9ae",
+      "size": 20589,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/a9dc14d813edd722792086e9bbea571c9292f9ae"
+    },
+    {
+      "path": "src/api/api.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2a1c853543e175546d52ebe337532086bf0a6a02",
+      "size": 23159,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/2a1c853543e175546d52ebe337532086bf0a6a02"
+    },
+    {
+      "path": "src/api/config-cache.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1aa9aaab9563e14c0973cfab94f27d60f23dd074",
+      "size": 5108,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/1aa9aaab9563e14c0973cfab94f27d60f23dd074"
+    },
+    {
+      "path": "src/api/config-cache.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "61c1ec97f71f4fd3c5daade6bfef6d0c6f493921",
+      "size": 2672,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/61c1ec97f71f4fd3c5daade6bfef6d0c6f493921"
+    },
+    {
+      "path": "src/api/session-guard.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6585437b778f41aa57efa9ddc9ff631833ee35ce",
+      "size": 3006,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/6585437b778f41aa57efa9ddc9ff631833ee35ce"
+    },
+    {
+      "path": "src/api/session-guard.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "59d85f4372075b812ed32a990d6c7ca6bf5c371f",
+      "size": 1882,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/59d85f4372075b812ed32a990d6c7ca6bf5c371f"
+    },
+    {
+      "path": "src/api/types.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "276e845eea75d0e7f48e3a5d418f93636628481b",
+      "size": 7546,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/276e845eea75d0e7f48e3a5d418f93636628481b"
+    },
+    {
+      "path": "src/auth",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "d60e3a37bc56b91a011e3bbfed81a1a4f998a611",
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/trees/d60e3a37bc56b91a011e3bbfed81a1a4f998a611"
+    },
+    {
+      "path": "src/auth/account-id.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7c0ebd62fa4b0debba71fb086e8fd58a4d8f973b",
+      "size": 777,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/7c0ebd62fa4b0debba71fb086e8fd58a4d8f973b"
+    },
+    {
+      "path": "src/auth/account-index.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5d37ba62f3f4247d4b534e9a798792c3e529bde8",
+      "size": 3321,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/5d37ba62f3f4247d4b534e9a798792c3e529bde8"
+    },
+    {
+      "path": "src/auth/account-store.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d355a6d0ba7364f3abfbb744aa79bb474ae9e592",
+      "size": 4678,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/d355a6d0ba7364f3abfbb744aa79bb474ae9e592"
+    },
+    {
+      "path": "src/auth/accounts.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7e44df2216ea080535f2b2fc9dba6c2b35526bf9",
+      "size": 16107,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/7e44df2216ea080535f2b2fc9dba6c2b35526bf9"
+    },
+    {
+      "path": "src/auth/bind-owner-prompt.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "74c1bbfe8c6a1e693467d4cd9234ba08d16cd698",
+      "size": 1587,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/74c1bbfe8c6a1e693467d4cd9234ba08d16cd698"
+    },
+    {
+      "path": "src/auth/bind-owner-prompt.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ab1f7c3e304f7710fe1d18bbf145f4a3207d2a0b",
+      "size": 1114,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/ab1f7c3e304f7710fe1d18bbf145f4a3207d2a0b"
+    },
+    {
+      "path": "src/auth/bot-spam-ticket.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c86f22d591474dc645adde06a3f38c89e9751819",
+      "size": 15679,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/c86f22d591474dc645adde06a3f38c89e9751819"
+    },
+    {
+      "path": "src/auth/bot-spam-ticket.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "761c6aba6086d81033e6630011affff2b2831f1d",
+      "size": 14475,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/761c6aba6086d81033e6630011affff2b2831f1d"
+    },
+    {
+      "path": "src/auth/login-qr.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2a7567a4e25dca70fed39d10eb269feda80b13ae",
+      "size": 10571,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/2a7567a4e25dca70fed39d10eb269feda80b13ae"
+    },
+    {
+      "path": "src/auth/login-qr.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "dcb40660bd238932a2cb9e56cc7adf7deacbae21",
+      "size": 24048,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/dcb40660bd238932a2cb9e56cc7adf7deacbae21"
+    },
+    {
+      "path": "src/auth/reload.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6845d00f920b341a7f0390d3954cb7b15c3de36f",
+      "size": 1090,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/6845d00f920b341a7f0390d3954cb7b15c3de36f"
+    },
+    {
+      "path": "src/auth/route-tag.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "380aa6f4e42e184b721215c79a9bebab908c31db",
+      "size": 1036,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/380aa6f4e42e184b721215c79a9bebab908c31db"
+    },
+    {
+      "path": "src/auth/route-tag.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4eea2df9da73f0e9fc119c5d9dee52ded266dc15",
+      "size": 603,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/4eea2df9da73f0e9fc119c5d9dee52ded266dc15"
+    },
+    {
+      "path": "src/cdn",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "07d09a5f9e726cdfd8396d7910379c30b4f334ff",
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/trees/07d09a5f9e726cdfd8396d7910379c30b4f334ff"
+    },
+    {
+      "path": "src/cdn/aes-ecb.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1a977439feda852fbbf15ebb7bdf8bb9dd689847",
+      "size": 877,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/1a977439feda852fbbf15ebb7bdf8bb9dd689847"
+    },
+    {
+      "path": "src/cdn/cdn-upload.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d32bc5c39057d7b5c04c3ad8c51ca3a6e73ed4f9",
+      "size": 4997,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/d32bc5c39057d7b5c04c3ad8c51ca3a6e73ed4f9"
+    },
+    {
+      "path": "src/cdn/cdn-upload.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "16b7b715af03eed4d91eae863a49996ec9df89f8",
+      "size": 3818,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/16b7b715af03eed4d91eae863a49996ec9df89f8"
+    },
+    {
+      "path": "src/cdn/cdn-url.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1b77e5dd0adedaeb3f2f52d8e07eed8a4c238727",
+      "size": 830,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/1b77e5dd0adedaeb3f2f52d8e07eed8a4c238727"
+    },
+    {
+      "path": "src/cdn/download-policy.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6c4ef73f8f61dfe3d192619fbce2f0c6bfa8748c",
+      "size": 6465,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/6c4ef73f8f61dfe3d192619fbce2f0c6bfa8748c"
+    },
+    {
+      "path": "src/cdn/download-timeout.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6088c67984620ee0743f73be9fc763f86fe8a452",
+      "size": 7183,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/6088c67984620ee0743f73be9fc763f86fe8a452"
+    },
+    {
+      "path": "src/cdn/download-timeout.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9248c142df1f6b3669298affe784b992681c3aff",
+      "size": 3637,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/9248c142df1f6b3669298affe784b992681c3aff"
+    },
+    {
+      "path": "src/cdn/pic-decrypt.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fac14b15efbe0e0df841302fd29e71c67b172f8e",
+      "size": 4312,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/fac14b15efbe0e0df841302fd29e71c67b172f8e"
+    },
+    {
+      "path": "src/cdn/upload-cancel.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b575a39703920a9dc1211c306a5d7e5784c77dd2",
+      "size": 1786,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/b575a39703920a9dc1211c306a5d7e5784c77dd2"
+    },
+    {
+      "path": "src/cdn/upload.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b98314f9e5ac78cffd40fac2d9d42af252340452",
+      "size": 10050,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/b98314f9e5ac78cffd40fac2d9d42af252340452"
+    },
+    {
+      "path": "src/cdn/upload.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fca49c3512fd2ad319d0fc4f7d32dfba9826514e",
+      "size": 5920,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/fca49c3512fd2ad319d0fc4f7d32dfba9826514e"
+    },
+    {
+      "path": "src/channel-login.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "28a37766eaf40112b19c9534aef423ff07e110ff",
+      "size": 3532,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/28a37766eaf40112b19c9534aef423ff07e110ff"
+    },
+    {
+      "path": "src/channel.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "718fd5c4d61d79959d9ecaf86554762b53a17ca8",
+      "size": 3430,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/718fd5c4d61d79959d9ecaf86554762b53a17ca8"
+    },
+    {
+      "path": "src/channel.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4bb0891bc54445e8808e0fcaa5607488f762914b",
+      "size": 24923,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/4bb0891bc54445e8808e0fcaa5607488f762914b"
+    },
+    {
+      "path": "src/compat.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5c6b52757929ab868cbbd3833ca02012fd4a0b65",
+      "size": 2796,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/5c6b52757929ab868cbbd3833ca02012fd4a0b65"
+    },
+    {
+      "path": "src/compat.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "327281848de093579ced33efe97176cbeca6cf3c",
+      "size": 2550,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/327281848de093579ced33efe97176cbeca6cf3c"
+    },
+    {
+      "path": "src/config",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "fdc4133cc271081a9c32fcc8bce24c71fd3c8900",
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/trees/fdc4133cc271081a9c32fcc8bce24c71fd3c8900"
+    },
+    {
+      "path": "src/config/config-schema.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4e17fecc12dac6560d4a96adec8b1bd4ce59ce47",
+      "size": 4155,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/4e17fecc12dac6560d4a96adec8b1bd4ce59ce47"
+    },
+    {
+      "path": "src/config/config-schema.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "95695365012bd729505c19337ad23ffaf73d906f",
+      "size": 3723,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/95695365012bd729505c19337ad23ffaf73d906f"
+    },
+    {
+      "path": "src/config/error-notices.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "306fda574b05b34503769246837bfa3f24164a75",
+      "size": 497,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/306fda574b05b34503769246837bfa3f24164a75"
+    },
+    {
+      "path": "src/config/media-download.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "55eec5aa0e093b84ec0116d00589ced7de4b77e6",
+      "size": 724,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/55eec5aa0e093b84ec0116d00589ced7de4b77e6"
+    },
+    {
+      "path": "src/config/reply-progress.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8b9eb0e33592a6b1d64ab2784970528faa4d2f5b",
+      "size": 745,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/8b9eb0e33592a6b1d64ab2784970528faa4d2f5b"
+    },
+    {
+      "path": "src/config/reply-progress.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f2af4b2145215df4e4f12962668404d15375a72a",
+      "size": 358,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/f2af4b2145215df4e4f12962668404d15375a72a"
+    },
+    {
+      "path": "src/media",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "f985f0cd302c0acfd2065a5c23ac796bd3d91962",
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/trees/f985f0cd302c0acfd2065a5c23ac796bd3d91962"
+    },
+    {
+      "path": "src/media/media-download.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8d71670a4542198fda395fe073a9028de77ac006",
+      "size": 7425,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/8d71670a4542198fda395fe073a9028de77ac006"
+    },
+    {
+      "path": "src/media/mime.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7277e1ce0f9bdcef72aedab14322fb2259675b3f",
+      "size": 3254,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/7277e1ce0f9bdcef72aedab14322fb2259675b3f"
+    },
+    {
+      "path": "src/media/mime.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "08f39e268c02bd4564b4c52e9c356da460bff345",
+      "size": 2541,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/08f39e268c02bd4564b4c52e9c356da460bff345"
+    },
+    {
+      "path": "src/media/silk-transcode.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b94161cdbdcf04b14caf5c1000155fde77816f5b",
+      "size": 1971,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/b94161cdbdcf04b14caf5c1000155fde77816f5b"
+    },
+    {
+      "path": "src/media/silk-transcode.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "473458aa270d056725e48cadeef65b8beab1b2df",
+      "size": 2256,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/473458aa270d056725e48cadeef65b8beab1b2df"
+    },
+    {
+      "path": "src/messaging",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "65cb38e91b7719fc11126d98e479b181676d0468",
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/trees/65cb38e91b7719fc11126d98e479b181676d0468"
+    },
+    {
+      "path": "src/messaging/authorization.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1e1828d57b7565dbc54056b8c3b58b1648a434b5",
+      "size": 1647,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/1e1828d57b7565dbc54056b8c3b58b1648a434b5"
+    },
+    {
+      "path": "src/messaging/authorization.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "43be1860fdf6cef98f697749f6f9b1744152a3e9",
+      "size": 802,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/43be1860fdf6cef98f697749f6f9b1744152a3e9"
+    },
+    {
+      "path": "src/messaging/context-token-reload.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e6e37ef11d1792ee74e84b50bda7e638d4d23cc7",
+      "size": 2859,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/e6e37ef11d1792ee74e84b50bda7e638d4d23cc7"
+    },
+    {
+      "path": "src/messaging/context-token-store.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7d8d91f1c4ef7acd55142c0b6a1b052d66531213",
+      "size": 1084,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/7d8d91f1c4ef7acd55142c0b6a1b052d66531213"
+    },
+    {
+      "path": "src/messaging/debug-mode.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a76555c4569efd0b3e66121b565c5699bfe89305",
+      "size": 2106,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/a76555c4569efd0b3e66121b565c5699bfe89305"
+    },
+    {
+      "path": "src/messaging/debug-mode.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7d4ce0974de75e702ecb7b344e293d4766214a55",
+      "size": 1985,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/7d4ce0974de75e702ecb7b344e293d4766214a55"
+    },
+    {
+      "path": "src/messaging/dispatch-options.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "de6f59c755ace5846de245ac37c06dd7cb8348bf",
+      "size": 546,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/de6f59c755ace5846de245ac37c06dd7cb8348bf"
+    },
+    {
+      "path": "src/messaging/dispatch-options.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3667fa988e97ed6298c4a1fe1b83b196362ce939",
+      "size": 659,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/3667fa988e97ed6298c4a1fe1b83b196362ce939"
+    },
+    {
+      "path": "src/messaging/error-notice.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "84710686ea5e5339de034b56203eb172b4575805",
+      "size": 16858,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/84710686ea5e5339de034b56203eb172b4575805"
+    },
+    {
+      "path": "src/messaging/error-notice.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "67cd752186b2846791dc3b930cdd147a35acab14",
+      "size": 8163,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/67cd752186b2846791dc3b930cdd147a35acab14"
+    },
+    {
+      "path": "src/messaging/inbound-media.integration.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1b75cc2694013680e4db6e6d57e6e6568783a022",
+      "size": 29336,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/1b75cc2694013680e4db6e6d57e6e6568783a022"
+    },
+    {
+      "path": "src/messaging/inbound-sources.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "34eeba4064e723fce4505bb860f6fdf6c08fc476",
+      "size": 3198,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/34eeba4064e723fce4505bb860f6fdf6c08fc476"
+    },
+    {
+      "path": "src/messaging/inbound.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "47990ffdaa994cd7fe09c67435f68c254d4bcb47",
+      "size": 21036,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/47990ffdaa994cd7fe09c67435f68c254d4bcb47"
+    },
+    {
+      "path": "src/messaging/inbound.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4488677a441bfeb10ddb542c4f6cd8b03ad55246",
+      "size": 20032,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/4488677a441bfeb10ddb542c4f6cd8b03ad55246"
+    },
+    {
+      "path": "src/messaging/markdown-filter.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b70e31194833ec81a1bbc8bf108be7b407d2d674",
+      "size": 25071,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/b70e31194833ec81a1bbc8bf108be7b407d2d674"
+    },
+    {
+      "path": "src/messaging/markdown-filter.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "52c1d4f00ec0e31862c0259b0e1ec3ec13c7d6c8",
+      "size": 10937,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/52c1d4f00ec0e31862c0259b0e1ec3ec13c7d6c8"
+    },
+    {
+      "path": "src/messaging/outbound-hooks.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "eb588c2d35a39d21f9bff8d6754b4f051d861d07",
+      "size": 5626,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/eb588c2d35a39d21f9bff8d6754b4f051d861d07"
+    },
+    {
+      "path": "src/messaging/outbound-hooks.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1aca304d4635a28acc4fcdc08e043a3ddb105f63",
+      "size": 2485,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/1aca304d4635a28acc4fcdc08e043a3ddb105f63"
+    },
+    {
+      "path": "src/messaging/partial-quote.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2fbcd9f4a9787126d0eb4c678bf982124d58e14a",
+      "size": 1566,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/2fbcd9f4a9787126d0eb4c678bf982124d58e14a"
+    },
+    {
+      "path": "src/messaging/partial-quote.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f00a5465cf364772cd4be435aef6ac4fdd676179",
+      "size": 2219,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/f00a5465cf364772cd4be435aef6ac4fdd676179"
+    },
+    {
+      "path": "src/messaging/prepare-inbound.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d2b66fa1cf305165a19610a121411438972b4287",
+      "size": 6746,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/d2b66fa1cf305165a19610a121411438972b4287"
+    },
+    {
+      "path": "src/messaging/process-message.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0228a4b5ff473fa4da05038d125dc4b99c1e5717",
+      "size": 19543,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/0228a4b5ff473fa4da05038d125dc4b99c1e5717"
+    },
+    {
+      "path": "src/messaging/process-message.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1fdeaafc99c6512c2ce9f2d8565b206bdb84d29e",
+      "size": 26208,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/1fdeaafc99c6512c2ce9f2d8565b206bdb84d29e"
+    },
+    {
+      "path": "src/messaging/quote-store.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c4d0fcc499a2961671876ef875987bed347fb59b",
+      "size": 29764,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/c4d0fcc499a2961671876ef875987bed347fb59b"
+    },
+    {
+      "path": "src/messaging/quote-store.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b29527ecab83706c1de12c63ade30b4683d1667f",
+      "size": 38780,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/b29527ecab83706c1de12c63ade30b4683d1667f"
+    },
+    {
+      "path": "src/messaging/reply-progress-sender.circuit-breaker.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "74dae07ed6378c61f18a9d30184ef16c6fe61cc2",
+      "size": 10151,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/74dae07ed6378c61f18a9d30184ef16c6fe61cc2"
+    },
+    {
+      "path": "src/messaging/reply-progress-sender.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8943f9c9257b88cb6ebcbb0456fe56bfa9fcb31a",
+      "size": 7719,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/8943f9c9257b88cb6ebcbb0456fe56bfa9fcb31a"
+    },
+    {
+      "path": "src/messaging/reply-progress-sender.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0bd6309b897c809b31cd20b84bd71e6625d90e4a",
+      "size": 4234,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/0bd6309b897c809b31cd20b84bd71e6625d90e4a"
+    },
+    {
+      "path": "src/messaging/send-media.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a5cfce3ed6f46c049ff41d0144394bea221ab4ff",
+      "size": 4277,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/a5cfce3ed6f46c049ff41d0144394bea221ab4ff"
+    },
+    {
+      "path": "src/messaging/send-media.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "625c87de007ec07eb6b495f48e7f96d982e07de0",
+      "size": 2968,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/625c87de007ec07eb6b495f48e7f96d982e07de0"
+    },
+    {
+      "path": "src/messaging/send.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8e2dbfbf66773fd56b8155602005f756c395b3bb",
+      "size": 12236,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/8e2dbfbf66773fd56b8155602005f756c395b3bb"
+    },
+    {
+      "path": "src/messaging/send.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "af38268a632619507cd4f9b160a17f0d8f04704b",
+      "size": 11823,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/af38268a632619507cd4f9b160a17f0d8f04704b"
+    },
+    {
+      "path": "src/messaging/slash-commands.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8f95de5e969d1cf6286619670e3d146a40e08b5f",
+      "size": 6954,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/8f95de5e969d1cf6286619670e3d146a40e08b5f"
+    },
+    {
+      "path": "src/messaging/slash-commands.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3642816530f8c51883651ed4f350b0565711164c",
+      "size": 3773,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/3642816530f8c51883651ed4f350b0565711164c"
+    },
+    {
+      "path": "src/messaging/typing.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "04e09b8488e2699e479d2301a9ad722691b40b0d",
+      "size": 836,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/04e09b8488e2699e479d2301a9ad722691b40b0d"
+    },
+    {
+      "path": "src/monitor",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "eac52eff16d6c411e0edc1ec99d4d635edb5c39a",
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/trees/eac52eff16d6c411e0edc1ec99d4d635edb5c39a"
+    },
+    {
+      "path": "src/monitor/inbound-batcher.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "912e10a9350cc70730a9a22cf292721c8eb105d9",
+      "size": 10981,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/912e10a9350cc70730a9a22cf292721c8eb105d9"
+    },
+    {
+      "path": "src/monitor/inbound-batcher.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2e7abe0fef770af45bb9b62a5c3d5d5dc413eebf",
+      "size": 5759,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/2e7abe0fef770af45bb9b62a5c3d5d5dc413eebf"
+    },
+    {
+      "path": "src/monitor/monitor-recovery.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6b5d19c496b403ea0a2d8f95cf6a72b5d2f9fb31",
+      "size": 8173,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/6b5d19c496b403ea0a2d8f95cf6a72b5d2f9fb31"
+    },
+    {
+      "path": "src/monitor/monitor.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "814710c528347d13ec5071c6f64d2fba8bd0b783",
+      "size": 8910,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/814710c528347d13ec5071c6f64d2fba8bd0b783"
+    },
+    {
+      "path": "src/monitor/monitor.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4fd0696cac7eed59696e63ee12ab15c7bf3bdbbc",
+      "size": 12979,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/4fd0696cac7eed59696e63ee12ab15c7bf3bdbbc"
+    },
+    {
+      "path": "src/storage",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "23483e66174e45e062cfda33d77fcf404c799160",
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/trees/23483e66174e45e062cfda33d77fcf404c799160"
+    },
+    {
+      "path": "src/storage/inbound-journal.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4ca8063261b95754afb8c1fde58d36e300c93a13",
+      "size": 4229,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/4ca8063261b95754afb8c1fde58d36e300c93a13"
+    },
+    {
+      "path": "src/storage/inbound-journal.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ed0f5835b328a15590f2be36cb5cabd6c8bbb62f",
+      "size": 7005,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/ed0f5835b328a15590f2be36cb5cabd6c8bbb62f"
+    },
+    {
+      "path": "src/storage/state-dir.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fc8ddbfc348a92507eed0a6355aa39aa28d92ac9",
+      "size": 1372,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/fc8ddbfc348a92507eed0a6355aa39aa28d92ac9"
+    },
+    {
+      "path": "src/storage/state-dir.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f5662a7c1cdce488a517deff0e59a61cc1bfa6d6",
+      "size": 331,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/f5662a7c1cdce488a517deff0e59a61cc1bfa6d6"
+    },
+    {
+      "path": "src/storage/sync-buf.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d1676d4b6a9f9a44c8e3281dd8631ad9a0bf2f6b",
+      "size": 3686,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/d1676d4b6a9f9a44c8e3281dd8631ad9a0bf2f6b"
+    },
+    {
+      "path": "src/storage/sync-buf.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ba4f199b8adaeabe70ee3060f99a66efc92d1bd0",
+      "size": 2692,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/ba4f199b8adaeabe70ee3060f99a66efc92d1bd0"
+    },
+    {
+      "path": "src/util",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "0ed471ad33e34dbebad9cdfb149d23392f22b374",
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/trees/0ed471ad33e34dbebad9cdfb149d23392f22b374"
+    },
+    {
+      "path": "src/util/logger.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "40383754bbd6e107af17a02bf951182dd6c0127a",
+      "size": 4337,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/40383754bbd6e107af17a02bf951182dd6c0127a"
+    },
+    {
+      "path": "src/util/random.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "194124dafb4b02fbc29af61cb3b1684abc6a28d0",
+      "size": 562,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/194124dafb4b02fbc29af61cb3b1684abc6a28d0"
+    },
+    {
+      "path": "src/util/redact.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7805284856ec8a7c196ba6737bc2917d63fb4a9e",
+      "size": 3123,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/7805284856ec8a7c196ba6737bc2917d63fb4a9e"
+    },
+    {
+      "path": "src/util/redact.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "74a9f991db5d6a735515926f2fdad55de535fddb",
+      "size": 1917,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/74a9f991db5d6a735515926f2fdad55de535fddb"
+    },
+    {
+      "path": "src/vendor.d.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "259c0def0b06b3c8e983c4b4728467c9d419c8df",
+      "size": 697,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/259c0def0b06b3c8e983c4b4728467c9d419c8df"
+    },
+    {
+      "path": "tsconfig.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2874ef3c7a235b638b74b13e23c33b98f60a7b94",
+      "size": 419,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/2874ef3c7a235b638b74b13e23c33b98f60a7b94"
+    },
+    {
+      "path": "vitest.config.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f67795085c2b7f814e579793317b3accb5bbfce2",
+      "size": 783,
+      "url": "https://api.github.com/repos/Tencent/openclaw-weixin/git/blobs/f67795085c2b7f814e579793317b3accb5bbfce2"
+    }
+  ],
+  "truncated": false
+}

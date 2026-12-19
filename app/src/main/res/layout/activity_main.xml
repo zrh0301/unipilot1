@@ -1,0 +1,59 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+ android:id="@+id/root" android:orientation="vertical" android:layout_width="match_parent"
+ android:layout_height="match_parent">
+ <LinearLayout android:layout_width="match_parent" android:layout_height="62dp" android:gravity="center_vertical" android:paddingHorizontal="20dp">
+  <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+   <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:id="@+id/pageTitle" android:text="@string/brand_name" android:textSize="23sp" android:textStyle="bold" android:textColor="#153E35"/>
+   <TextView android:id="@+id/secretarySubtitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/secretary_subtitle" android:textSize="12sp" android:textColor="#77857D"/>
+  </LinearLayout>
+  <Button android:id="@+id/more" android:layout_width="48dp" android:layout_height="48dp" android:background="?android:attr/selectableItemBackgroundBorderless" android:text="@string/menu_symbol" android:textColor="#294E42" android:textSize="25sp" android:contentDescription="@string/more"/>
+ </LinearLayout>
+ <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+  <LinearLayout android:id="@+id/chatPage" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent">
+   <ScrollView android:id="@+id/chatScroll" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true" android:clipToPadding="false">
+    <LinearLayout android:id="@+id/chatMessages" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="18dp" android:paddingTop="16dp" android:paddingBottom="20dp"/>
+   </ScrollView>
+   <LinearLayout android:id="@+id/imageTray" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:visibility="gone" android:paddingHorizontal="14dp">
+    <ImageView android:id="@+id/imagePreview" android:layout_width="56dp" android:layout_height="56dp" android:contentDescription="@string/image_desc"/>
+    <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:paddingHorizontal="8dp" android:textSize="12sp" android:textColor="#46665B" android:text="@string/image_pending"/>
+    <Button android:id="@+id/removeImage" android:layout_width="wrap_content" android:layout_height="48dp" android:text="@string/remove_image" android:textSize="12sp" android:background="?android:attr/selectableItemBackground"/>
+   </LinearLayout>
+   <TextView android:id="@+id/selectedTime" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="18dp" android:padding="12dp" android:textColor="#245D4B" android:textSize="13sp" android:visibility="gone" android:contentDescription="@string/clear_selected_time"/>
+   <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="bottom" android:paddingHorizontal="12dp" android:paddingTop="6dp" android:paddingBottom="10dp">
+    <Button android:id="@+id/microphone" android:layout_width="48dp" android:layout_height="48dp" android:background="?android:attr/selectableItemBackgroundBorderless" android:text="@string/voice" android:textSize="13sp" android:contentDescription="@string/voice_input"/>
+    <EditText android:id="@+id/composer" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="50dp" android:maxLines="5" android:inputType="textCapSentences|textMultiLine" android:gravity="center_vertical" android:hint="@string/chat_hint" android:textColor="#173F36" android:textColorHint="#8E9A92" android:textSize="16sp" android:paddingHorizontal="14dp" android:paddingVertical="10dp" android:saveEnabled="false" android:importantForAutofill="no"/>
+    <Button android:id="@+id/addAttachment" android:layout_width="48dp" android:layout_height="48dp" android:background="?android:attr/selectableItemBackgroundBorderless" android:padding="0dp" android:text="@string/add_symbol" android:textColor="#245C53" android:textSize="25sp" android:contentDescription="@string/attachments"/>
+    <Button android:id="@+id/sendMessage" android:layout_width="60dp" android:layout_height="48dp" android:layout_marginStart="0dp" android:text="@string/send" android:textColor="#FFFFFF" android:textSize="14sp"/>
+   </LinearLayout>
+   <LinearLayout android:id="@+id/attachmentPanel" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="#EDF3EB" android:visibility="gone" android:paddingHorizontal="10dp" android:paddingVertical="14dp">
+    <Button android:id="@+id/pickImage" android:layout_width="0dp" android:layout_height="76dp" android:layout_weight="1" android:padding="2dp" android:textSize="13sp" android:gravity="center" android:background="?android:attr/selectableItemBackground" android:textColor="#225541" android:drawableTop="@drawable/nav_image" android:drawablePadding="5dp" android:text="@string/attach_image"/>
+    <Button android:id="@+id/pickFile" android:layout_width="0dp" android:layout_height="76dp" android:layout_weight="1" android:padding="2dp" android:textSize="13sp" android:gravity="center" android:background="?android:attr/selectableItemBackground" android:textColor="#225541" android:drawableTop="@drawable/nav_file" android:drawablePadding="5dp" android:text="@string/attach_file"/>
+    <Button android:id="@+id/pickCourses" android:layout_width="0dp" android:layout_height="76dp" android:layout_weight="1" android:padding="2dp" android:textSize="13sp" android:gravity="center" android:background="?android:attr/selectableItemBackground" android:textColor="#225541" android:drawableTop="@drawable/nav_calendar" android:drawablePadding="5dp" android:text="@string/attach_courses"/>
+    <Button android:id="@+id/pickPlan" android:layout_width="0dp" android:layout_height="76dp" android:layout_weight="1" android:padding="2dp" android:textSize="13sp" android:gravity="center" android:background="?android:attr/selectableItemBackground" android:textColor="#225541" android:drawableTop="@drawable/nav_tasks" android:drawablePadding="5dp" android:text="@string/attach_tasks"/>
+   </LinearLayout>
+  </LinearLayout>
+  <LinearLayout android:id="@+id/calendarPage" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+   <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:paddingHorizontal="12dp" android:gravity="center_vertical">
+    <Button android:id="@+id/previousDay" android:layout_width="44dp" android:layout_height="44dp" android:text="@string/previous_symbol" android:textSize="23sp" android:background="?android:attr/selectableItemBackgroundBorderless" android:contentDescription="@string/previous_day"/>
+    <TextView android:id="@+id/dateTitle" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textColor="#193F35" android:textSize="20sp" android:textStyle="bold" android:gravity="center"/>
+    <Button android:id="@+id/nextDay" android:layout_width="44dp" android:layout_height="44dp" android:text="@string/next_symbol" android:textSize="23sp" android:background="?android:attr/selectableItemBackgroundBorderless" android:contentDescription="@string/next_day"/>
+   </LinearLayout>
+   <LinearLayout android:orientation="horizontal" android:id="@+id/calendarDays" android:layout_width="match_parent" android:layout_height="64dp" android:paddingHorizontal="12dp" android:gravity="center_vertical"/>
+   <ScrollView android:id="@+id/calendarScroll" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+    <LinearLayout android:id="@+id/calendarTimeline" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="18dp" android:paddingTop="12dp" android:paddingBottom="20dp"/>
+   </ScrollView>
+  </LinearLayout>
+  <ScrollView android:id="@+id/tasksPage" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone" android:clipToPadding="false" android:fillViewport="true">
+   <LinearLayout android:id="@+id/tasksContent" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="18dp" android:paddingBottom="24dp"/>
+  </ScrollView>
+  <ScrollView android:id="@+id/preferencesPage" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone" android:clipToPadding="false" android:fillViewport="true">
+   <LinearLayout android:id="@+id/preferencesContent" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="18dp" android:paddingBottom="24dp"/>
+  </ScrollView>
+ </FrameLayout>
+ <LinearLayout android:layout_width="match_parent" android:layout_height="66dp" android:background="#FFFFFF" android:paddingHorizontal="10dp" android:gravity="center_vertical">
+  <Button style="?android:attr/buttonBarButtonStyle" android:id="@+id/chatTab" android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp" android:padding="3dp" android:gravity="center" android:drawableTop="@drawable/nav_chat" android:drawablePadding="1dp" android:text="@string/chat_tab" android:textSize="13sp"/>
+  <Button style="?android:attr/buttonBarButtonStyle" android:id="@+id/tasksTab" android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp" android:padding="3dp" android:gravity="center" android:drawableTop="@drawable/nav_tasks" android:drawablePadding="1dp" android:text="@string/tasks_tab" android:textSize="13sp"/>
+  <Button style="?android:attr/buttonBarButtonStyle" android:id="@+id/calendarTab" android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp" android:padding="3dp" android:gravity="center" android:drawableTop="@drawable/nav_calendar" android:drawablePadding="1dp" android:text="@string/calendar_tab" android:textSize="13sp"/>
+  <Button style="?android:attr/buttonBarButtonStyle" android:id="@+id/preferencesTab" android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp" android:padding="3dp" android:gravity="center" android:drawableTop="@drawable/nav_settings" android:drawablePadding="1dp" android:text="@string/tab_settings" android:textSize="13sp"/>
+ </LinearLayout>
+</LinearLayout>

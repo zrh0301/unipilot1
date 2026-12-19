@@ -1,0 +1,79 @@
+{
+  "core": [
+    {
+      "name": "cn.unipilot.core.EvidenceTest",
+      "tests": "5",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "timestamp": "2026-12-14T11:48:53.736Z",
+      "time": "0.116"
+    },
+    {
+      "name": "cn.unipilot.core.ModelProposalTest",
+      "tests": "6",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "timestamp": "2026-12-14T11:48:53.868Z",
+      "time": "0.132"
+    },
+    {
+      "name": "cn.unipilot.core.NoticeParserTest",
+      "tests": "5",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "timestamp": "2026-12-14T11:48:54.013Z",
+      "time": "0.069"
+    },
+    {
+      "name": "cn.unipilot.core.PlannerTest",
+      "tests": "12",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "timestamp": "2026-12-14T11:48:54.095Z",
+      "time": "0.298"
+    },
+    {
+      "name": "cn.unipilot.core.PublicCandidateMatcherTest",
+      "tests": "3",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "timestamp": "2026-12-14T11:48:54.406Z",
+      "time": "0.044"
+    }
+  ],
+  "gateway": [
+    {
+      "name": "cn.unipilot.gateway.GatewayServerTest",
+      "tests": "5",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "timestamp": "2026-12-14T11:57:39.473Z",
+      "time": "1.684"
+    },
+    {
+      "name": "cn.unipilot.gateway.GatewayStoreTest",
+      "tests": "14",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "timestamp": "2026-12-14T11:57:41.164Z",
+      "time": "0.484"
+    },
+    {
+      "name": "cn.unipilot.gateway.QqSignatureTest",
+      "tests": "3",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "timestamp": "2026-12-14T11:57:41.651Z",
+      "time": "0.017"
+    }
+  ],
+  "lint_issues": 0
+}

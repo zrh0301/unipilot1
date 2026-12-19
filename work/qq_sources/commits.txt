@@ -1,0 +1,84 @@
+[
+  {
+    "sha": "105f38e3ecb1428c147e0f9165f65f854233d988",
+    "node_id": "C_kwDOLlsW3toAKDEwNWYzOGUzZWNiMTQyOGMxNDdlMGY5MTY1ZjY1Zjg1NDIzM2Q5ODg",
+    "commit": {
+      "author": {
+        "name": "MliKiowa",
+        "email": "nanaeonn@outlook.com",
+        "date": "2026-11-12T03:26:19Z"
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "date": "2026-11-12T03:26:19Z"
+      },
+      "message": "docs: ending\n\nSigned-off-by: MliKiowa <nanaeonn@outlook.com>",
+      "tree": {
+        "sha": "3f76a402691d40e333b716cf8ac5c35fd7fe6849",
+        "url": "https://api.github.com/repos/NapNeko/NapCatQQ/git/trees/3f76a402691d40e333b716cf8ac5c35fd7fe6849"
+      },
+      "url": "https://api.github.com/repos/NapNeko/NapCatQQ/git/commits/105f38e3ecb1428c147e0f9165f65f854233d988",
+      "comment_count": 1,
+      "verification": {
+        "verified": true,
+        "reason": "valid",
+        "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJq9THbCRC1aQ7uu5UhlAAAvyQQAGShUhibCew3LTuf+cKlY1oZ\njECc/feSZ6ErEuTPJ65sy7/hKpYQ42kTqoP3xqd4LBvf3Bjd47DayBHvW6KMAAns\nDYlRNl6J6DtzSu/TpRoLdW/KqKY0qemGX+YOJPt4EgYl4mTwkk802Gc6ciA3xODu\nKybqCna6cLoc3pwLtuAE+RwgX8Zx2WV/un6+dymy0Xo3C6XJgl8YcErE8yJVbbOX\n2obNhljWD27ml1Mcz8Sg1N4t7UPl/v0bBz1RUBSYAOseP2UTGmd6n4WxyvvHem7s\nt2xh+MCLVb9kRbblHC9t3us/x+KSKxlTA+Ujaw3vx45EIctsWLP8hrdsmetTF8fx\nmP+SBX8FB8mfvlg1Re8fKJQe4sioN0nHgrS0SAzHkubTGj4bhXSP6bCT3v7/oMwI\nDzY3lx2kjn4QbLnyVUyBGIiw6GMMEdtvx9OWhRA0oQ3TB6nkUmWjp7/vBdB56GYJ\nISGRtXdbsrjUmG8dFtKZLhparvkphi6xgTc9aOqECwWw4vBhFff9fLhc4X14wH+x\nWIfwoKZF6gVlmo9w09OH5esI2B+A68WDwnYCUe11Nifu4V6dzA9Q1FcLwDJxcul+\ntcSHJvoe5HoULVOfilaBdM68kD/v+INOqFhGcigvJwJNwzO92OPAwPOefeIp5O6t\n1++Z+BXnGvLdfl8ZZhnA\n=64+a\n-----END PGP SIGNATURE-----\n",
+        "payload": "tree 3f76a402691d40e333b716cf8ac5c35fd7fe6849\nparent 363a59563d713064853542053d21c7936a38dadd\nauthor MliKiowa <nanaeonn@outlook.com> 1794453979 +0800\ncommitter GitHub <noreply@github.com> 1794453979 +0800\n\ndocs: ending\n\nSigned-off-by: MliKiowa <nanaeonn@outlook.com>",
+        "verified_at": "2026-11-12T03:26:20Z"
+      }
+    },
+    "url": "https://api.github.com/repos/NapNeko/NapCatQQ/commits/105f38e3ecb1428c147e0f9165f65f854233d988",
+    "html_url": "https://github.com/NapNeko/NapCatQQ/commit/105f38e3ecb1428c147e0f9165f65f854233d988",
+    "comments_url": "https://api.github.com/repos/NapNeko/NapCatQQ/commits/105f38e3ecb1428c147e0f9165f65f854233d988/comments",
+    "author": {
+      "login": "MliKiowa",
+      "id": 61873808,
+      "node_id": "MDQ6VXNlcjYxODczODA4",
+      "avatar_url": "https://avatars.githubusercontent.com/u/61873808?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/MliKiowa",
+      "html_url": "https://github.com/MliKiowa",
+      "followers_url": "https://api.github.com/users/MliKiowa/followers",
+      "following_url": "https://api.github.com/users/MliKiowa/following{/other_user}",
+      "gists_url": "https://api.github.com/users/MliKiowa/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/MliKiowa/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/MliKiowa/subscriptions",
+      "organizations_url": "https://api.github.com/users/MliKiowa/orgs",
+      "repos_url": "https://api.github.com/users/MliKiowa/repos",
+      "events_url": "https://api.github.com/users/MliKiowa/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/MliKiowa/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "committer": {
+      "login": "web-flow",
+      "id": 19864447,
+      "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+      "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/web-flow",
+      "html_url": "https://github.com/web-flow",
+      "followers_url": "https://api.github.com/users/web-flow/followers",
+      "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+      "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+      "organizations_url": "https://api.github.com/users/web-flow/orgs",
+      "repos_url": "https://api.github.com/users/web-flow/repos",
+      "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/web-flow/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "parents": [
+      {
+        "sha": "363a59563d713064853542053d21c7936a38dadd",
+        "url": "https://api.github.com/repos/NapNeko/NapCatQQ/commits/363a59563d713064853542053d21c7936a38dadd",
+        "html_url": "https://github.com/NapNeko/NapCatQQ/commit/363a59563d713064853542053d21c7936a38dadd"
+      }
+    ]
+  }
+]

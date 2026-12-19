@@ -1,0 +1,19 @@
+{
+  "service": "Aliyun Token Plan",
+  "model": "qwen3.8-flash",
+  "request": "明晚跑步半小时，我还没说城市。",
+  "response": "{\n  \"title\": \"跑步\",\n  \"duration\": \"半小时\",\n  \"steps\": [\n    \"跑步\"\n  ],\n  \"deadline\": {\n    \"value\": null,\n    \"evidence\": \"明晚跑步半小时\"\n  },\n  \"question\": \"请问您所在的城市是哪里？\"\n}",
+  "usage": {
+    "prompt_tokens": 159,
+    "completion_tokens": 75,
+    "total_tokens": 234,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 159
+    },
+    "completion_tokens_details": {
+      "text_tokens": 75
+    }
+  },
+  "credentials": "omitted"
+}

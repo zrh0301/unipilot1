@@ -1,0 +1,3 @@
+<resources>
+ <style name="Theme.UniPilot" parent="Base.Theme.UniPilot"><item name="android:windowLightNavigationBar">true</item></style>
+</resources>

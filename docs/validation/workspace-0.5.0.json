@@ -1,0 +1,83 @@
+{
+  "name": "UniPilot 0.5.0-demo",
+  "date": "2026-12-18",
+  "modules": {
+    "core": {
+      "counts": {
+        "tests": 109,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": {
+        "cn.unipilot.core.ChangeSummaryTest": 3,
+        "cn.unipilot.core.EvidenceTest": 5,
+        "cn.unipilot.core.LocalChangeTest": 8,
+        "cn.unipilot.core.ModelProposalTest": 6,
+        "cn.unipilot.core.NoticeParserTest": 5,
+        "cn.unipilot.core.NoticeReviewTest": 9,
+        "cn.unipilot.core.PlannerTest": 12,
+        "cn.unipilot.core.ProjectPlannerTest": 11,
+        "cn.unipilot.core.PublicCandidateMatcherTest": 3,
+        "cn.unipilot.core.ScheduleEditsTest": 9,
+        "cn.unipilot.core.SecretaryTest": 9,
+        "cn.unipilot.core.StudyAgentTest": 20,
+        "cn.unipilot.core.TimetableTest": 9
+      }
+    },
+    "gateway": {
+      "counts": {
+        "tests": 22,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": {
+        "cn.unipilot.gateway.GatewayServerTest": 5,
+        "cn.unipilot.gateway.GatewayStoreTest": 14,
+        "cn.unipilot.gateway.QqSignatureTest": 3
+      }
+    },
+    "app": {
+      "counts": {
+        "tests": 53,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": {
+        "cn.unipilot.app.AndroidFlowTest": 13,
+        "cn.unipilot.app.DemoDefaultsTest": 2,
+        "cn.unipilot.app.DemoLiveResponseTest": 1,
+        "cn.unipilot.app.NetworkFailureTest": 2,
+        "cn.unipilot.app.RepeatedLiveReplayTest": 1,
+        "cn.unipilot.app.SecretaryChatTest": 16,
+        "cn.unipilot.app.SecretaryLiveReplayTest": 2,
+        "cn.unipilot.app.StudyFilesTest": 3,
+        "cn.unipilot.app.TimetableImportTest": 2,
+        "cn.unipilot.app.WorkspaceFlowTest": 11
+      }
+    }
+  },
+  "totals": {
+    "tests": 184,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "lint_issues": 0,
+  "apk": {
+    "path": "dist/UniPilot-0.5.0-demo.apk",
+    "bytes": 89557595,
+    "sha256": "3ba9b903dcfe2e3a8ae95cebb1b6f4c1bcd162b24ca8dde9fa2e87057407511a",
+    "matching_signer": "0.4.0",
+    "demo_settings_match": true,
+    "model_files_verified": 14,
+    "native_abis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86",
+      "x86_64"
+    ]
+  }
+}
