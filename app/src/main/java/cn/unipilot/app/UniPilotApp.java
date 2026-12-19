@@ -10,6 +10,7 @@ public class UniPilotApp extends Application {
   @Override
   public void onCreate() {
     super.onCreate();
+    registerActivityLifecycleCallbacks(new UploadReview.Tracker());
     Reminders.createChannel(this);
   }
 }

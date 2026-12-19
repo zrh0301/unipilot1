@@ -41,6 +41,7 @@ public final class Network {
   public static JsonObject request(String endpoint, String method, String token, JsonObject body)
       throws Exception {
     validate(endpoint, true);
+    if (body != null && body.has("messages")) body = UploadReview.approve(endpoint, body);
     return send(
         endpoint,
         method,

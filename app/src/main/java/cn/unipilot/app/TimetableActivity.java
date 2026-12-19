@@ -211,7 +211,7 @@ public class TimetableActivity extends Activity {
     buttons.clear();
     text(body, "核对这次交给 AI 的课表", 19, true);
     text(body, "仅发送下面这份课表内容，手机已存的其他日程不附带。坐标用于还原合并单元格。", 14, false);
-    source = field(body, "将发送的内容（可以删改）", extracted, true);
+    source = field(body, "将发送的内容（可以删改）", PrivacyFilter.mask(extracted), true);
     action(
         body,
         "AI 理解课表",

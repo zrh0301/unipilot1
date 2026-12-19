@@ -3,3 +3,10 @@ java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaV
 application { mainClass = 'cn.unipilot.gateway.GatewayMain' }
 dependencies { implementation 'com.google.code.gson:gson:2.11.0'; testImplementation 'junit:junit:4.13.2' }
 test { testLogging { events 'failed'; exceptionFormat 'full' } }
+
+// Standalone, no QQ credentials needed. Bind locally and put HTTPS in front for remote devices.
+tasks.register('tripServer', JavaExec) {
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'cn.unipilot.gateway.TripServer'
+    workingDir = rootProject.projectDir
+}

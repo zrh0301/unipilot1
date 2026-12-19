@@ -629,7 +629,7 @@ final class AssistantPanel {
               "接收方 " + StudyCloud.endpoint(config.endpoint) + "\n模型 " + config.model,
               14,
               true);
-          EditText selected = multi(box, "请删去身份信息，只发送必要片段", input);
+          EditText selected = multi(box, "请删去身份信息，只发送必要片段", PrivacyFilter.mask(input));
           a.form(
               "本次授权",
               box,
@@ -647,7 +647,7 @@ final class AssistantPanel {
                           || active != chat
                           || chat.version != version
                           || !text.equals(a.value(selected))) return;
-                      applyModel(raw, text);
+                      applyModel(raw, PrivacyFilter.mask(text));
                       dialog.dismiss();
                     });
               });
@@ -657,7 +657,7 @@ final class AssistantPanel {
   private void handoff() {
     LinearLayout panel = a.column();
     a.text(panel, "在你配置好 Token Plan 的 OpenClaw 中手动提问。请先删掉个人信息，复制后剪贴板会包含所选文字。", 14, false);
-    EditText selected = multi(panel, "仅提供这一段", source());
+    EditText selected = multi(panel, "仅提供这一段", PrivacyFilter.mask(source()));
     action(
         panel,
         "复制问题和所选片段",
@@ -671,14 +671,19 @@ final class AssistantPanel {
                   .getAsJsonObject()
                   .get("content")
                   .getAsString();
-          ClipData clip = ClipData.newPlainText("学习安排", prompt + "\n\n资料\n" + text);
-          if (Build.VERSION.SDK_INT >= 33) {
-            android.os.PersistableBundle options = new android.os.PersistableBundle();
-            options.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true);
-            clip.getDescription().setExtras(options);
-          }
-          a.getSystemService(ClipboardManager.class).setPrimaryClip(clip);
-          a.toast("已复制，请将工具返回的 JSON 粘贴到下方");
+          a.work(
+              () -> PrivateTerms.hide(PrivacyFilter.mask(text), settings.get(PrivateTerms.KEY)),
+              safe -> {
+                if (!text.equals(a.value(selected)) || !selected.isAttachedToWindow()) return;
+                ClipData clip = ClipData.newPlainText("学习安排", prompt + "\n\n资料\n" + safe);
+                if (Build.VERSION.SDK_INT >= 33) {
+                  android.os.PersistableBundle options = new android.os.PersistableBundle();
+                  options.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true);
+                  clip.getDescription().setExtras(options);
+                }
+                a.getSystemService(ClipboardManager.class).setPrimaryClip(clip);
+                a.toast("已复制，请将工具返回的 JSON 粘贴到下方");
+              });
         });
     EditText response = multi(panel, "粘贴 JSON 结果", "");
     a.form(

@@ -17,6 +17,7 @@ public final class CloudExtractor {
       throws Exception {
     if (approvedText.trim().isEmpty() || approvedText.length() > 12000)
       throw new IllegalArgumentException("请选取必要片段");
+    approvedText = PrivacyFilter.mask(approvedText);
     String endpoint = StudyCloud.endpoint(config.endpoint), key = config.key, model = config.model;
     Network.validate(endpoint, false);
     if (key.trim().isEmpty() || model.trim().isEmpty())

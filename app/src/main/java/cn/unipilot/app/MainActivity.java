@@ -94,6 +94,11 @@ public class MainActivity extends Activity {
               ui.attachmentPanel.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
         });
     ui.composer.setOnClickListener(v -> closePanel());
+    ui.planTrip.setOnClickListener(
+        v -> {
+          closePanel();
+          startActivity(new Intent(this, TripActivity.class));
+        });
     ui.pickImage.setOnClickListener(v -> pick(ChatAttachment.IMAGE));
     ui.pickFile.setOnClickListener(v -> pick(ChatAttachment.FILE));
     ui.pickPlan.setOnClickListener(v -> pick(ChatAttachment.PLAN));
@@ -866,7 +871,7 @@ public class MainActivity extends Activity {
     panel.removeAllViews();
     LinearLayout model = card(panel);
     text(model, "助理与模型", 18, ink, true);
-    text(model, "对话使用所选模型。图片理解需要模型支持读图。", 14, green, false);
+    text(model, "每次外发前在手机上脱敏并核对，图片需手动涂黑。自动识别可能遗漏，请勿输入敏感信息。", 14, green, false);
     button(
         model,
         "模型设置",
@@ -908,11 +913,13 @@ public class MainActivity extends Activity {
                       android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
                       android.net.Uri.parse("package:" + getPackageName()))),
           true);
+    button(privacy, "本机隐私词", () -> PrivateTerms.edit(this), false);
     button(privacy, "安全中心", this::security, false);
     button(privacy, "操作日志", this::audit, false);
     button(privacy, "通知、QQ 绑定与数据管理", () -> tools(2), false);
     LinearLayout tools = card(panel);
     text(tools, "更多服务", 18, ink, true);
+    button(tools, "多人同行", () -> startActivity(new Intent(this, TripActivity.class)), false);
     button(tools, "QQ 收件", () -> tools(1), false);
     button(tools, "课程与资料", () -> tools(3), false);
     text(panel, "UniPilot  " + BuildConfig.VERSION_NAME, 12, Color.GRAY, false);
@@ -921,7 +928,8 @@ public class MainActivity extends Activity {
   private void security() {
     LinearLayout box = column();
     text(box, "日程、日志和对话在本机加密保存。分日规划在本机计算。", 15, ink, false);
-    text(box, "选择任务文件后，当前模型会理解文件内容，补充信息期间会继续使用该附件。确认任务或清空对话后不再携带附件。日程空档在本机核对。", 14, green, false);
+    text(
+        box, "任务文件在本机提取文字，每次确认外发后才会交给模型，补充期间会继续使用附件。确认任务或清空对话后不再携带附件。日程空档在本机核对。", 14, green, false);
     if (BuildConfig.DEMO) text(box, "演示包包含预置模型凭据，仅供个人演示。", 13, green, false);
     text(
         box,

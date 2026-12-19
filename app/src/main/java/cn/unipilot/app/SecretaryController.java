@@ -353,6 +353,7 @@ final class SecretaryController {
           State fresh = null;
           String failure = null;
           AssistantErrors.Stage stage = AssistantErrors.Stage.CALENDAR;
+          boolean cancelled = false;
           try {
             fresh = repo.load();
             if (localOnly) {
@@ -399,6 +400,7 @@ final class SecretaryController {
               }
             }
           } catch (Exception ex) {
+            cancelled = ex instanceof UploadReview.Cancelled;
             failure =
                 image != null
                         && ex instanceof Network.HttpFailure
@@ -411,6 +413,7 @@ final class SecretaryController {
           final Secretary.Reply result = reply;
           final Secretary.Batch proposed = planned;
           final State loaded = fresh;
+          final boolean declined = cancelled;
           final String error = failure;
           final boolean retryPlan = reply != null && !snapshot.pending.isEmpty();
           main.post(
@@ -429,7 +432,18 @@ final class SecretaryController {
                     message(result.text, false);
                   }
                   message(error, true);
-                  retryable = true;
+                  if (declined) {
+                    memory.document = null;
+                    retryImage = null;
+                    for (int i = memory.messages.size() - 1; i >= 0; i--) {
+                      Secretary.Message m = memory.messages.get(i);
+                      if ("user".equals(m.role)) {
+                        m.localOnly = true;
+                        break;
+                      }
+                    }
+                  }
+                  retryable = !declined;
                   retryLocalOnly = retryPlan;
                 } else {
                   memory.pending = snapshot.pending;

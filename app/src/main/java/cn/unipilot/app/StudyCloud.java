@@ -1,5 +1,6 @@
 package cn.unipilot.app;
 
+import cn.unipilot.core.PrivacyFilter;
 import com.google.gson.*;
 
 final class StudyCloud {
@@ -30,7 +31,7 @@ final class StudyCloud {
             + "缺少的字段请省略。仅在必要时输出 question，询问一个具体的课程、作业、可用时间或运动条件问题。"
             + "不要询问身份、账号或私人完整日程。地点变更、角色限制和取消不得自行决定。");
     user.addProperty("role", "user");
-    user.addProperty("content", approved);
+    user.addProperty("content", PrivacyFilter.mask(approved));
     turns.add(system);
     turns.add(user);
     req.add("messages", turns);

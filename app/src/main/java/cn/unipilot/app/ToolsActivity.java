@@ -970,7 +970,7 @@ public class ToolsActivity extends Activity {
               field(
                   box,
                   "即将外发的片段",
-                  source,
+                  PrivacyFilter.mask(source),
                   InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
           snippet.setMinLines(5);
           form(
