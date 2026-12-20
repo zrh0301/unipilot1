@@ -57,7 +57,7 @@ final class ProfileDialog {
               SecretaryProfile defaults = new SecretaryProfile();
               start.setText(SecretaryProfile.clock(defaults.first));
               end.setText(SecretaryProfile.clock(defaults.last));
-              lead.setText(Integer.toString(defaults.lead));
+              lead.setText(String.format(java.util.Locale.ROOT, "%d", defaults.lead));
               lines.setText(defaults.lines());
             });
     d.getButton(AlertDialog.BUTTON_POSITIVE)
