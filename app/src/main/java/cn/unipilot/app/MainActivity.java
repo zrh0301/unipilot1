@@ -925,7 +925,7 @@ public class MainActivity extends Activity {
   private void clearConversation() {
     new AlertDialog.Builder(this)
         .setTitle("清空这段对话？")
-        .setMessage("清除聊天、草稿和待发图片，已保存的任务和日程保留。")
+        .setMessage("清除聊天、草稿和待发图片，已保存的任务、日程和长期偏好保留。")
         .setNegativeButton("保留", null)
         .setPositiveButton(
             "清空",
@@ -953,6 +953,7 @@ public class MainActivity extends Activity {
                     .putExtra("page", 2)
                     .putExtra("configureModel", true)),
         false);
+    button(model, "秘书对我的了解", () -> ProfileDialog.open(this, controller), false);
     button(model, "语音输入", this::voiceOptions, false);
     LinearLayout privacy = card(panel);
     text(privacy, "隐私与个人控制", 18, ink, true);

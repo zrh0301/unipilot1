@@ -267,6 +267,7 @@ final class TaskPanel {
   private void preview(List<Secretary.Item> items, AlertDialog editor) {
     Secretary.Batch plan;
     try {
+      for (Secretary.Item i : items) i.profile = controller.profile;
       plan = Secretary.preview(controller.state, items, null, Collections.emptyMap(), Time.now());
     } catch (IllegalArgumentException ex) {
       new AlertDialog.Builder(a)

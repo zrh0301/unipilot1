@@ -27,6 +27,12 @@ public final class Replanning {
     }
   }
 
+  static Item copy(Item item) {
+    Item copy = JSON.fromJson(JSON.toJson(item), Item.class);
+    copy.profile = item.profile;
+    return copy;
+  }
+
   private static LocalDate date(long time) {
     return LocalDate.parse(Time.format(time).substring(0, 10));
   }
@@ -45,7 +51,7 @@ public final class Replanning {
         Pattern.compile("^(?:时间)?(?:改到|改成|改为|换到|换成|推迟到|挪到|提前到)((?:今天|明天|后天)?" + CLOCK + ")(?:开始)?$")
             .matcher(value);
     if (!length.matches() && !clock.matches()) return null;
-    Item changed = JSON.fromJson(JSON.toJson(item), Item.class);
+    Item changed = copy(item);
     long base =
         proposedStart > 0 ? proposedStart : item.start.isEmpty() ? 0 : Time.parse(item.start);
     long start;
@@ -139,7 +145,7 @@ public final class Replanning {
       long earlier = priorStart(item, previous);
       if (item.longTerm) {
         if (slot == null && earlier == 0) continue;
-        Item copy = JSON.fromJson(JSON.toJson(item), Item.class);
+        Item copy = copy(item);
         if (earlier > 0) copy.from = Time.format(earlier + 30);
         tryOption(out, state, tasks, index, copy, null, cancel, weather, now, slot != null);
         continue;
@@ -153,12 +159,14 @@ public final class Replanning {
                   : !item.from.isEmpty()
                       ? date(Time.parse(item.from))
                       : slot != null ? date(slot.start) : date(now);
-      long begin = item.from.isEmpty() ? Time.at(day, 8, 0) : Time.parse(item.from);
-      long end = item.until.isEmpty() ? Time.at(day, 22, 0) : Time.parse(item.until);
+      long begin =
+          item.from.isEmpty() ? Time.at(day, 0, 0) + item.profile.first : Time.parse(item.from);
+      long end =
+          item.until.isEmpty() ? Time.at(day, 0, 0) + item.profile.last : Time.parse(item.until);
       end = Math.min(end, Time.at(day.plusDays(1), 0, 0));
       if (!item.deadline.isEmpty()) end = Math.min(end, Time.parse(item.deadline));
       begin = Math.max(begin, Time.at(day, 0, 0));
-      begin = Math.max(begin, now + Math.max(0, item.lead - item.travel) + 1);
+      begin = Math.max(begin, now + Math.max(0, item.reminderMinutes() - item.travel) + 1);
       long anchor = earlier > 0 ? earlier : fixed > 0 ? fixed : slot != null ? slot.start : begin;
       if (end <= begin) continue;
       Event candidate = new Event("", item.title, item.place, 0, 1, item.travel, 0);
@@ -205,7 +213,7 @@ public final class Replanning {
             || (t == anchor && (earlier > 0 || fixed > 0))
             || t - item.travel < begin
             || t + item.minutes > end) continue;
-        Item copy = JSON.fromJson(JSON.toJson(item), Item.class);
+        Item copy = copy(item);
         copy.start = Time.format(t);
         boolean release = !inside(slot, item, t);
         tryOption(
@@ -221,7 +229,7 @@ public final class Replanning {
           && item.until.isEmpty()
           && item.deadline.isEmpty()
           && date(Time.parse(item.start)).equals(date(now))) {
-        Item tomorrow = JSON.fromJson(JSON.toJson(item), Item.class);
+        Item tomorrow = copy(item);
         tomorrow.date = date(now).plusDays(1).toString();
         tomorrow.start = tomorrow.date + " " + item.start.substring(11);
         tryOption(out, state, tasks, 0, tomorrow, null, null, weather, now, true);

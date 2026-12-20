@@ -59,6 +59,12 @@ public final class Secretary {
     public List<String> stepPeriods = new ArrayList<>();
     public boolean localPlan;
     public transient String replaceId;
+    public transient SecretaryProfile profile = new SecretaryProfile();
+    public boolean leadSpecified;
+
+    public int reminderMinutes() {
+      return !leadSpecified && lead == Model.DEFAULT_LEAD ? profile.lead : lead;
+    }
   }
 
   public static final class Reply {
@@ -153,6 +159,7 @@ public final class Secretary {
           }
         }
         i.lead = number(o, "lead", Model.DEFAULT_LEAD, 1, 180);
+        i.leadSpecified = o.has("lead") && !o.get("lead").isJsonNull();
         i.travel = number(o, "travel", 0, 0, 360);
         i.city = string(o, "city", "", 40);
         i.outdoor =
@@ -330,7 +337,7 @@ public final class Secretary {
       r.title = i.title;
       r.place = i.place;
       r.duration = i.minutes;
-      r.lead = i.lead;
+      r.lead = i.reminderMinutes();
       r.beforeStart = true;
       r.travel = i.travel;
       r.agent = i.kind;
@@ -356,19 +363,24 @@ public final class Secretary {
                 || r.fixedStart + i.minutes > selected.end))
           throw new IllegalArgumentException("「" + i.title + "」放不进选中的空档。可以换一段时间，或者告诉我调整时长。");
       } else {
-        long from = i.from.isEmpty() ? Time.at(day, 8, 0) : Time.parse(i.from),
-            until = i.until.isEmpty() ? Time.at(day, 22, 0) : Time.parse(i.until);
+        boolean defaultHours = i.from.isEmpty() && i.until.isEmpty() && selected == null;
+        long
+            from =
+                i.from.isEmpty()
+                    ? Time.at(day, 0, 0) + (defaultHours ? i.profile.first : 480)
+                    : Time.parse(i.from),
+            until =
+                i.until.isEmpty()
+                    ? Time.at(day, 0, 0) + (defaultHours ? i.profile.last : 1320)
+                    : Time.parse(i.until);
         if (selected != null) {
           from = Math.max(from, selected.start);
           until = Math.min(until, selected.end);
         }
         if (until <= from) throw new IllegalArgumentException("这件事与选中的空档不在同一时间。要换个日期吗？");
         r.window = new Window(from, until);
-        if (i.from.isEmpty()
-            && i.until.isEmpty()
-            && selected == null
-            && !batch.notes.contains("灵活事项默认在 08:00–22:00 之间找空档。"))
-          batch.notes.add("灵活事项默认在 08:00–22:00 之间找空档。");
+        String range = "灵活事项默认在 " + i.profile.hours() + " 之间找空档。";
+        if (defaultHours && !batch.notes.contains(range)) batch.notes.add(range);
       }
       RainForecast forecast = weather.get(i.city);
       if (i.outdoor) {
@@ -377,7 +389,29 @@ public final class Secretary {
         r.city = forecast.city;
         r.refreshWeather = true;
       }
-      StudyPlanner.Plan p = StudyPlanner.preview(working, r, forecast, now);
+      StudyPlanner.Plan p = null;
+      if (r.window != null && !i.profile.preferred(i.title).isEmpty()) {
+        Window originalWindow = r.window;
+        Window preferred = i.profile.preferredWindow(day, i.title, originalWindow);
+        if (preferred != null) {
+          r.window = preferred;
+          try {
+            p = StudyPlanner.preview(working, r, forecast, now);
+          } catch (IllegalArgumentException unavailable) {
+            // The preference is soft. The normal search below still enforces all calendar rules.
+          } finally {
+            r.window = originalWindow;
+          }
+        }
+        batch.notes.add(
+            "「"
+                + i.title
+                + "」"
+                + (p == null
+                    ? "偏好的时段排不下，换了一个空档。"
+                    : "按你的习惯优先排在" + i.profile.preferred(i.title) + "。"));
+      }
+      if (p == null) p = StudyPlanner.preview(working, r, forecast, now);
       working = StudyPlanner.commit(working, p, now);
       batch.plans.add(p);
       if (forecast != null) for (Event e : p.entries()) batch.forecasts.put(e.id, forecast);

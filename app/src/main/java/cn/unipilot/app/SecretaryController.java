@@ -16,6 +16,8 @@ final class SecretaryController {
   private final Gson json = new Gson();
   Secretary.Memory memory = new Secretary.Memory();
   State state = new State();
+  SecretaryProfile profile = new SecretaryProfile();
+  static final String PROFILE = "secretary-profile-v1";
   Secretary.Batch batch;
   final List<Replanning.Option> options = new ArrayList<>();
   final List<Event> cancellationChoices = new ArrayList<>();
@@ -38,6 +40,11 @@ final class SecretaryController {
     UniPilotApp.WORK.execute(
         () -> {
           try {
+            String storedProfile = settings.get(PROFILE);
+            SecretaryProfile personal =
+                storedProfile.isEmpty()
+                    ? new SecretaryProfile()
+                    : json.fromJson(storedProfile, SecretaryProfile.class);
             String raw = settings.get("secretary-memory-v1");
             Secretary.Memory saved =
                 raw.isEmpty() ? new Secretary.Memory() : json.fromJson(raw, Secretary.Memory.class);
@@ -51,6 +58,7 @@ final class SecretaryController {
                   if (memory.messages == null) memory.messages = new ArrayList<>();
                   if (memory.pending == null) memory.pending = new ArrayList<>();
                   if (memory.assumptions == null) memory.assumptions = new ArrayList<>();
+                  profile = personal;
                   state = ready;
                   loading = false;
                   emit();
@@ -285,6 +293,60 @@ final class SecretaryController {
         });
   }
 
+  void saveProfile(SecretaryProfile updated, String feedback) {
+    if (busy || loading) return;
+    busy = true;
+    status = "正在本机保存偏好";
+    emit();
+    UniPilotApp.IO.execute(
+        () -> {
+          try {
+            settings.set(PROFILE, json.toJson(updated));
+            main.post(
+                () -> {
+                  profile = updated;
+                  busy = false;
+                  status = "";
+                  if (!feedback.isEmpty()) localMessage(feedback);
+                  else emit();
+                });
+          } catch (Exception failure) {
+            main.post(
+                () -> {
+                  busy = false;
+                  status = "偏好未保存，请重试";
+                  emit();
+                });
+          }
+        });
+  }
+
+  private boolean personalCommand(String value, Secretary.Message turn) {
+    String text = value.replaceFirst("[？?。！!]+$", "").trim();
+    if (text.matches("(你记得什么|你记住了什么|你对我了解多少|我的偏好|查看记忆|我的习惯)")) {
+      turn.localOnly = true;
+      localMessage(profile.describe());
+      return true;
+    }
+    boolean forget = text.matches("(?:请)?(?:忘掉|忘记|删除偏好).+");
+    if (!forget && !text.matches("(?:请|帮我)?(?:记住|记一下|以后默认|以后每天|以后.+(?:排在|放在|安排在)).*")) return false;
+    turn.localOnly = true;
+    SecretaryProfile next = json.fromJson(json.toJson(profile), SecretaryProfile.class);
+    try {
+      if (forget) {
+        String key = text.replaceFirst("^(?:请)?(?:忘掉|忘记|删除偏好)[，,：: ]*", "");
+        if (next.forget(key)) saveProfile(next, "已从长期记忆移除。");
+        else localMessage("没有找到这条记忆。你可以在设置里的「秘书对我的了解」查看和删除。");
+      } else {
+        String note = text.replaceFirst("^(?:请|帮我)?(?:记住|记一下|以后)[，,：: ]*", "");
+        saveProfile(next, "记住了。" + next.remember(note));
+      }
+    } catch (IllegalArgumentException ex) {
+      localMessage(ex.getMessage());
+    }
+    return true;
+  }
+
   void send(String text) {
     String value = text.trim();
     if (picture != null && value.isEmpty()) value = "请读图，帮我提取需要安排的事项。有不明确的时间先问我。";
@@ -300,6 +362,7 @@ final class SecretaryController {
         new Secretary.Message("user", retryImage == null ? value : "[图片] " + value, false);
     memory.messages.add(turn);
     memory.input = "";
+    if (retryImage == null && personalCommand(value, turn)) return;
     if ((batch != null || !options.isEmpty())
         && retryImage == null
         && value.matches("^(好|好的|可以|行|确认|确认安排|就这样|就这样安排|按这个安排|保存|保存日程)[吧啊呀。！!\\s]*$")) {
@@ -426,6 +489,7 @@ final class SecretaryController {
       task.title = e.title;
       task.place = e.location;
       task.lead = e.origin.lead;
+      task.leadSpecified = true;
       task.minutes = (int) (e.end - e.start);
       task.date = Time.format(e.start).substring(0, 10);
       task.start = Time.format(e.start);
@@ -621,6 +685,7 @@ final class SecretaryController {
             }
             List<Secretary.Item> tasks = reply.items.isEmpty() ? snapshot.pending : reply.items;
             if (!reply.keepSelection) snapshot.selectedFrom = snapshot.selectedUntil = 0;
+            for (Secretary.Item item : tasks) item.profile = profile;
             snapshot.pending = tasks;
             if (reply.schedule && (!tasks.isEmpty() || cancel != null)) {
               String missing = Secretary.missing(tasks);

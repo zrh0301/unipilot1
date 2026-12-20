@@ -101,6 +101,9 @@ public final class ProjectPlanner {
       String explicit = item.stepPeriods.get(first);
       if (explicit != null && explicit.matches("morning|afternoon|evening|any")) return explicit;
     }
+    String preferred = item.profile.preferred(item.title);
+    if (!preferred.isEmpty())
+      return preferred.equals("上午") ? "morning" : preferred.equals("下午") ? "afternoon" : "evening";
     if (text.matches(".*(背诵|记忆|背词|背单词|朗读|默写).*")) return "evening";
     if (text.matches(".*(理解|推导|思考|编写|代码|编程|编码|实现|调试|解题|练习|自测|证明|算法|梳理|分析|设计|错题).*"))
       return "morning";
@@ -259,12 +262,17 @@ public final class ProjectPlanner {
   }
 
   static List<Window> studyWindows(State state, long start, long end) {
+    return studyWindows(state, start, end, new SecretaryProfile());
+  }
+
+  private static List<Window> studyWindows(
+      State state, long start, long end, SecretaryProfile profile) {
     List<Window> days = new ArrayList<>();
     LocalDate first = date(start);
     for (int d = 0; d < 366; d++) {
       LocalDate day = first.plusDays(d);
-      long open = Math.max(start, Time.at(day, 8, 0));
-      long close = Math.min(end, Time.at(day, 22, 0));
+      long open = Math.max(start, Time.at(day, 0, 0) + profile.first);
+      long close = Math.min(end, Time.at(day, 0, 0) + profile.last);
       if (open >= end) break;
       if (close <= open) continue;
       if (state.availability.isEmpty()) days.add(new Window(open, close));
@@ -287,12 +295,12 @@ public final class ProjectPlanner {
     if (!i.start.isEmpty()) throw new IllegalArgumentException("分日计划只需截止时间，请把固定开始时间改成最早可用时间。");
     long deadline = Time.parse(i.deadline);
     if (deadline <= now) throw new IllegalArgumentException("「" + i.title + "」截止时间已过，请修改截止时间。");
-    long start = now + Math.max(0, i.lead - i.travel) + 1;
+    long start = now + Math.max(0, i.reminderMinutes() - i.travel) + 1;
     if (!i.date.isEmpty()) start = Math.max(start, Time.at(LocalDate.parse(i.date), 0, 0));
     if (!i.from.isEmpty()) start = Math.max(start, Time.parse(i.from));
     long end = i.until.isEmpty() ? deadline : Math.min(deadline, Time.parse(i.until));
     if (end <= start) throw new IllegalArgumentException("截止前没有可用时段，请调整时间。");
-    List<Window> open = studyWindows(state, start, end);
+    List<Window> open = studyWindows(state, start, end, i.profile);
     Event context = new Event("", i.title, i.place, 0, 1, i.travel, 0);
     List<Window> free = ScheduleRules.free(state, open, context);
     List<Step> chosen = arrange(i, free, deadline);
@@ -317,7 +325,7 @@ public final class ProjectPlanner {
       o.order = n + 1;
       o.total = chosen.size();
       o.deadline = deadline;
-      o.lead = i.lead;
+      o.lead = i.reminderMinutes();
       o.beforeStart = true;
       o.collected = now;
       o.scope = "截止前分日安排";
