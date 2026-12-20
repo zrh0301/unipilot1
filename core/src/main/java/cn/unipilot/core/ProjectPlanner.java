@@ -265,8 +265,7 @@ public final class ProjectPlanner {
     return studyWindows(state, start, end, new SecretaryProfile());
   }
 
-  private static List<Window> studyWindows(
-      State state, long start, long end, SecretaryProfile profile) {
+  static List<Window> studyWindows(State state, long start, long end, SecretaryProfile profile) {
     List<Window> days = new ArrayList<>();
     LocalDate first = date(start);
     for (int d = 0; d < 366; d++) {

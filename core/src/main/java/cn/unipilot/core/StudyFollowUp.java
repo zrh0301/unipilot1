@@ -10,7 +10,7 @@ public final class StudyFollowUp {
   public String message, eventId;
   public int minutes;
   public boolean pending;
-  public long from;
+  public long from, version;
   private final List<String> choices = new ArrayList<>();
   private String report;
 
@@ -29,12 +29,13 @@ public final class StudyFollowUp {
         new StudyFollowUp(
             "「" + e.title + "」这段原定 " + (e.end - e.start) + " 分钟，还要补多久？可以说“40 分钟”或“全部”。");
     result.eventId = e.id;
+    result.version = e.version;
     result.pending = true;
     return result;
   }
 
   private static boolean eligible(Event e, long now) {
-    return e != null && e.active() && e.origin != null && e.origin.projectTask && e.start <= now;
+    return CheckIns.eligible(e) && (e.origin.projectTask ? e.start <= now : e.end <= now);
   }
 
   private static int remaining(Event e, String text) {
@@ -73,6 +74,11 @@ public final class StudyFollowUp {
     long from = replying ? previous.from : 0;
     if (s.contains("明天")) from = Time.at(today.plusDays(1), 0, 0);
     if (replying) {
+      if (previous.eventId != null && previous.version > 0) {
+        Event latest = state.event(previous.eventId);
+        if (latest == null || latest.version != previous.version)
+          return new StudyFollowUp("这段安排已变化，请重新选择。");
+      }
       if (s.matches("(取消|算了|不用了|不补了|退出)[。！!]*")) return new StudyFollowUp("已取消补排。");
       if (!previous.choices.isEmpty()) {
         Matcher m = CHOICE.matcher(s);

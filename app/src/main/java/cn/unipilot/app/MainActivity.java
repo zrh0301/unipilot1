@@ -33,6 +33,16 @@ public class MainActivity extends Activity {
   private boolean askedForNotifications;
   private boolean importedNotifications;
   private int renderedMessages = -1;
+  private String displayedCheck = "";
+  private final Runnable progressTick =
+      new Runnable() {
+        public void run() {
+          Event e = controller.checkIn();
+          String key = e == null ? "" : CheckIns.key(e);
+          if (page == CHAT && !displayedCheck.equals(key) && !controller.busy) renderMessages();
+          ui.root.postDelayed(this, 60000);
+        }
+      };
   private final Set<String> expandedProjects = new HashSet<>();
   private static final int VOICE = 821;
   final int ink = Color.rgb(22, 60, 47), green = Color.rgb(32, 94, 70);
@@ -160,10 +170,12 @@ public class MainActivity extends Activity {
   protected void onResume() {
     super.onResume();
     if (controller != null) controller.refresh();
+    ui.root.postDelayed(progressTick, 60000);
   }
 
   @Override
   protected void onPause() {
+    ui.root.removeCallbacks(progressTick);
     if (speech != null) speech.cancel();
     controller.saveInput(ui.composer.getText().toString());
     controller.saveDraft();
@@ -197,6 +209,12 @@ public class MainActivity extends Activity {
   }
 
   private void openReminder(Intent intent) {
+    if (CheckInManager.OPEN.equals(intent.getAction())) {
+      intent.setAction(null);
+      page = CHAT;
+      controller.refresh();
+      render();
+    }
     if (intent.getBooleanExtra("showCalendar", false)) {
       page = 1;
       String date = intent.getStringExtra("calendarDate");
@@ -435,6 +453,14 @@ public class MainActivity extends Activity {
       }
       button(ui.chatMessages, "保留原日程", controller::keepCalendar, false);
     } else if (!controller.busy && controller.memory.followUp != null) {
+      if (controller.memory.followUp.pending && controller.memory.followUp.eventId != null) {
+        for (int minutes : new int[] {15, 30, 60})
+          button(
+              ui.chatMessages,
+              "还差 " + minutes + " 分钟",
+              () -> controller.send(minutes + "分钟"),
+              false);
+      }
       if (controller.memory.followUp.minutes > 0)
         button(ui.chatMessages, "重新规划", controller::regenerate, false);
       button(ui.chatMessages, "取消补排", controller::cancelRecovery, false);
@@ -445,6 +471,26 @@ public class MainActivity extends Activity {
         optionButton(
             option.label, () -> controller.useOption(option), option == controller.options.get(0));
       button(ui.chatMessages, "重新规划", controller::regenerate, false);
+    }
+    Event check = controller.checkIn();
+    displayedCheck = check == null ? "" : CheckIns.key(check);
+    if (check != null) {
+      LinearLayout follow = card(ui.chatMessages);
+      text(follow, "刚才的「" + check.title + "」完成了吗？", 17, ink, true);
+      button(follow, "已完成", () -> controller.change(check, true), true);
+      button(follow, "还差一点", () -> controller.remaining(check, 0), false);
+      button(
+          follow, "没开始", () -> controller.remaining(check, (int) (check.end - check.start)), false);
+      button(
+          follow, "这次不再问", () -> controller.updateChecks(p -> p.dismiss(check, Time.now())), false);
+    } else if (controller.checks.enabled
+        && messages.isEmpty()
+        && !controller.busy
+        && !controller.loading
+        && !controller.state.events.isEmpty()) {
+      LinearLayout morning = card(ui.chatMessages);
+      text(morning, "今日简报", 14, green, true);
+      text(morning, CheckIns.brief(controller.state, Time.now(), false, false), 16, ink, false);
     }
     if (controller.retryable && !controller.busy)
       button(ui.chatMessages, "重试", controller::retry, false);
@@ -938,6 +984,60 @@ public class MainActivity extends Activity {
         .show();
   }
 
+  private void checkSettings() {
+    CheckIns p = controller.checks;
+    LinearLayout box = column();
+    int pad = dp(20);
+    box.setPadding(pad, 0, pad, pad);
+    CheckBox enabled = new CheckBox(this), notify = new CheckBox(this);
+    enabled.setText("显示今日简报和任务跟进");
+    enabled.setChecked(p.enabled);
+    notify.setText("任务结束后允许系统通知");
+    notify.setChecked(p.notify);
+    box.addView(enabled);
+    box.addView(notify);
+    text(box, "结束 5 分钟后跟进普通室内安排和分日任务。每天最多 3 次通知，至少间隔 1 小时。勿扰时间不影响日程开始提醒。", 14, ink, false);
+    EditText start = new EditText(this), end = new EditText(this);
+    text(box, "勿扰开始（北京时间）", 14, green, true);
+    start.setText(SecretaryProfile.clock(p.quietStart));
+    box.addView(start);
+    text(box, "勿扰结束", 14, green, true);
+    end.setText(SecretaryProfile.clock(p.quietEnd));
+    box.addView(end);
+    AlertDialog d =
+        new AlertDialog.Builder(this)
+            .setTitle("简报与任务跟进")
+            .setView(box)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("保存", null)
+            .show();
+    d.getButton(AlertDialog.BUTTON_POSITIVE)
+        .setOnClickListener(
+            v -> {
+              try {
+                int from = SecretaryProfile.minute(start.getText().toString()),
+                    to = SecretaryProfile.minute(end.getText().toString());
+                if (from == to) throw new IllegalArgumentException("请设置不同的开始和结束时间");
+                boolean on = enabled.isChecked(), background = on && notify.isChecked();
+                controller.updateChecks(
+                    s -> {
+                      s.enabled = on;
+                      s.notify = background;
+                      s.quietStart = from;
+                      s.quietEnd = to;
+                    });
+                d.dismiss();
+                if (background
+                    && Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED)
+                  requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 921);
+              } catch (IllegalArgumentException ex) {
+                toast(ex.getMessage());
+              }
+            });
+  }
+
   private void preferences() {
     LinearLayout panel = ui.preferencesContent;
     panel.removeAllViews();
@@ -954,6 +1054,7 @@ public class MainActivity extends Activity {
                     .putExtra("configureModel", true)),
         false);
     button(model, "秘书对我的了解", () -> ProfileDialog.open(this, controller), false);
+    button(model, "简报与任务跟进", this::checkSettings, false);
     button(model, "语音输入", this::voiceOptions, false);
     LinearLayout privacy = card(panel);
     text(privacy, "隐私与个人控制", 18, ink, true);

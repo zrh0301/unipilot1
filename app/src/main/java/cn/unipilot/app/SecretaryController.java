@@ -17,6 +17,7 @@ final class SecretaryController {
   Secretary.Memory memory = new Secretary.Memory();
   State state = new State();
   SecretaryProfile profile = new SecretaryProfile();
+  CheckIns checks = new CheckIns();
   static final String PROFILE = "secretary-profile-v1";
   Secretary.Batch batch;
   final List<Replanning.Option> options = new ArrayList<>();
@@ -40,6 +41,7 @@ final class SecretaryController {
     UniPilotApp.WORK.execute(
         () -> {
           try {
+            CheckIns initial = CheckInManager.load(app);
             String storedProfile = settings.get(PROFILE);
             SecretaryProfile personal =
                 storedProfile.isEmpty()
@@ -58,6 +60,7 @@ final class SecretaryController {
                   if (memory.messages == null) memory.messages = new ArrayList<>();
                   if (memory.pending == null) memory.pending = new ArrayList<>();
                   if (memory.assumptions == null) memory.assumptions = new ArrayList<>();
+                  checks = initial;
                   profile = personal;
                   state = ready;
                   loading = false;
@@ -235,6 +238,61 @@ final class SecretaryController {
     emit();
   }
 
+  Event checkIn() {
+    if (busy
+        || loading
+        || batch != null
+        || !memory.pending.isEmpty()
+        || memory.followUp != null
+        || memory.document != null
+        || !cancellationChoices.isEmpty()
+        || selected() != null
+        || retryable) return null;
+    return checks.due(state, Time.now());
+  }
+
+  void updateChecks(java.util.function.Consumer<CheckIns> edit) {
+    if (busy || loading) return;
+    busy = true;
+    status = "正在更新跟进设置";
+    emit();
+    UniPilotApp.IO.execute(
+        () -> {
+          try {
+            synchronized (repo) {
+              CheckIns updated = CheckInManager.load(app);
+              edit.accept(updated);
+              CheckInManager.save(app, updated);
+              CheckInManager.reconcile(app, repo.load(), false);
+              main.post(
+                  () -> {
+                    checks = updated;
+                    busy = false;
+                    status = "";
+                    emit();
+                  });
+            }
+          } catch (Exception ex) {
+            main.post(
+                () -> {
+                  busy = false;
+                  status = "未能更新跟进提醒，请检查通知权限";
+                  emit();
+                });
+          }
+        });
+  }
+
+  void remaining(Event e, int minutes) {
+    if (loading || busy) return;
+    StudyFollowUp progress = StudyFollowUp.select(e);
+    if (minutes > 0) {
+      progress.minutes = minutes;
+      progress.pending = false;
+    }
+    handleProgress(progress);
+  }
+
   void promptRecovery(Event event) {
     if (busy || loading) return;
     handleProgress(StudyFollowUp.select(event));
@@ -262,9 +320,12 @@ final class SecretaryController {
         () -> {
           try {
             State fresh = repo.load();
+            Event current = fresh.event(progress.eventId);
+            if (current == null || progress.version > 0 && current.version != progress.version)
+              throw new IllegalArgumentException("这段安排刚有变化，请重新选择。");
             Secretary.Batch plan =
                 Secretary.resume(
-                    fresh, progress.eventId, progress.minutes, progress.from, Time.now());
+                    fresh, progress.eventId, progress.minutes, progress.from, Time.now(), profile);
             main.post(
                 () -> {
                   state = fresh;
@@ -363,6 +424,25 @@ final class SecretaryController {
     memory.messages.add(turn);
     memory.input = "";
     if (retryImage == null && personalCommand(value, turn)) return;
+    if (retryImage == null
+        && value.matches(
+            "(早安|早上好|今日简报|今日日程|今天|明天|今天有什么安排|明天有什么安排|今天的安排|明天的安排|今天还有什么安排|看看今天的日程|今天有啥安排)[？?。！!]*")
+        && !value.matches("(今天|明天)[？?。！!]*")) {
+      turn.localOnly = true;
+      localMessage(CheckIns.brief(state, Time.now(), value.startsWith("明天"), true));
+      return;
+    }
+    Event check = checkIn();
+    if (retryImage == null
+        && check != null
+        && value.matches("(做完了|完成了|已完成|没开始|还差一点|先不问了|不用跟进)[。！!]*")) {
+      turn.localOnly = true;
+      if (value.matches("(完成了|做完了|已完成).*")) change(check, true);
+      else if (value.startsWith("没开始")) remaining(check, (int) (check.end - check.start));
+      else if (value.startsWith("还差")) remaining(check, 0);
+      else updateChecks(p -> p.dismiss(check, Time.now()));
+      return;
+    }
     if ((batch != null || !options.isEmpty())
         && retryImage == null
         && value.matches("^(好|好的|可以|行|确认|确认安排|就这样|就这样安排|按这个安排|保存|保存日程)[吧啊呀。！!\\s]*$")) {

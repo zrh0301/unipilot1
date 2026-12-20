@@ -9,7 +9,8 @@ public class ReminderReceiver extends BroadcastReceiver {
     UniPilotApp.IO.execute(
         () -> {
           try {
-            Reminders.deliver(c, i.getStringExtra("eventId"), i.getLongExtra("version", -1));
+            if (CheckInManager.ACTION.equals(i.getAction())) CheckInManager.deliver(c);
+            else Reminders.deliver(c, i.getStringExtra("eventId"), i.getLongExtra("version", -1));
           } catch (Exception ignored) {
             /* Never log private state. The app reports persisted scheduling state. */
           } finally {

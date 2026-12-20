@@ -68,6 +68,7 @@ public final class Reminders {
   }
 
   public static void cancelAll(Context c, State s) {
+    CheckInManager.cancel(c);
     AlarmManager am = c.getSystemService(AlarmManager.class);
     for (Alarm a : s.alarms) {
       am.cancel(intent(c, a));
@@ -167,6 +168,11 @@ public final class Reminders {
         if (!old.equals(a.status)) changed = true;
       }
       if (changed) repo.save(s, expected, true);
+      try {
+        CheckInManager.reconcile(c, s, false);
+      } catch (Exception ignored) {
+        /* Progress prompts must not prevent departure reminders. */
+      }
     }
   }
 

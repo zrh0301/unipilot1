@@ -10,18 +10,23 @@ final class ProjectRecovery {
   private final long earliest;
   private long nextStart = Long.MAX_VALUE;
   final String summary;
+  private final SecretaryProfile profile;
 
-  ProjectRecovery(State state, String id, int remaining, long from, long now) {
+  ProjectRecovery(
+      State state, String id, int remaining, long from, long now, SecretaryProfile profile) {
+    this.profile = profile;
     Event old = state.event(id);
     if (old == null
         || !old.active()
         || old.origin == null
-        || !old.origin.projectTask
+        || !CheckIns.eligible(old)
+        || (!old.origin.projectTask && old.end > now)
         || old.start > now
         || old.origin.group == null
         || old.origin.group.isEmpty()) throw new IllegalArgumentException("这一步已变化或还没开始，请到任务页重新选择。");
     if (remaining <= 0 || remaining > 10080) throw new IllegalArgumentException("请确认这一步还需要多少分钟。");
-    if (old.origin.deadline <= now) throw new IllegalArgumentException("这一步已经截止，请先核对截止时间。");
+    if ((old.origin.projectTask || old.origin.deadline > 0) && old.origin.deadline <= now)
+      throw new IllegalArgumentException("这一步已经截止，请先核对截止时间。");
     earliest = Math.max(from, old.end);
     State work = state.copy();
     List<Event> chain = new ArrayList<>();
@@ -30,6 +35,7 @@ final class ProjectRecovery {
       if (e.active()
           && e.start > now
           && e.origin != null
+          && old.origin.projectTask
           && e.origin.projectTask
           && old.origin.group.equals(e.origin.group)) chain.add(e);
     chain.sort(Comparator.comparingLong(e -> e.start));
@@ -51,7 +57,7 @@ final class ProjectRecovery {
             + remaining
             + " 分钟，建议 "
             + Time.format(first.start)
-            + " 接着学。"
+            + " 继续。"
             + (replaced.size() > 1 ? "为保持顺序，需顺延同一任务的 " + (replaced.size() - 1) + " 个后续时段。" : "")
             + (proposed.size() > replaced.size() ? "连续空档不足，已分段安排。" : "")
             + "确认后更新原安排和提醒。";
@@ -68,7 +74,9 @@ final class ProjectRecovery {
       int travel = e.travelMinutes + e.bufferMinutes;
       int notice = e.origin.lead - (Boolean.TRUE.equals(e.origin.beforeStart) ? travel : 0);
       long from = Math.max(cursor, now + Math.max(0, notice) + 1);
-      List<Window> windows = ProjectPlanner.studyWindows(work, from, e.origin.deadline);
+      List<Window> windows =
+          ProjectPlanner.studyWindows(
+              work, from, e.origin.deadline > 0 ? e.origin.deadline : now + 7 * 1440, profile);
       boolean first = true;
       for (Window free : ScheduleRules.free(work, windows, e)) {
         long capacity = free.minutes() - travel;
@@ -105,9 +113,11 @@ final class ProjectRecovery {
     long cursor = earliest;
     for (Event plan : proposed) {
       Event e = next.event(plan.id);
-      if (e.departure() < cursor || e.end > nextStart || e.end > plan.origin.deadline)
+      if (e.departure() < cursor
+          || e.end > nextStart
+          || plan.origin.deadline > 0 && e.end > plan.origin.deadline)
         throw new IllegalArgumentException("请保持子任务的先后顺序，并在原截止时间前完成。");
-      if (ProjectPlanner.studyWindows(work, e.departure(), e.end).stream()
+      if (ProjectPlanner.studyWindows(work, e.departure(), e.end, profile).stream()
           .noneMatch(w -> w.start <= e.departure() && w.end >= e.end))
         throw new IllegalArgumentException("补排时间需要在可用时段内。");
       cursor = e.end;

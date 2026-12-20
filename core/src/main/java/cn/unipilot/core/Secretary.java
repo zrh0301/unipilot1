@@ -257,8 +257,13 @@ public final class Secretary {
   }
 
   public static Batch resume(State state, String eventId, int minutes, long from, long now) {
+    return resume(state, eventId, minutes, from, now, new SecretaryProfile());
+  }
+
+  public static Batch resume(
+      State state, String eventId, int minutes, long from, long now, SecretaryProfile profile) {
     Batch batch = new Batch(state.revision);
-    batch.recovery = new ProjectRecovery(state, eventId, minutes, from, now);
+    batch.recovery = new ProjectRecovery(state, eventId, minutes, from, now, profile);
     batch.projects.addAll(batch.recovery.proposed);
     batch.notes.add(batch.recovery.summary);
     return batch;
