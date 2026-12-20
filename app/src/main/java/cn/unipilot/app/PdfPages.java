@@ -16,6 +16,15 @@ final class PdfPages {
   private PdfPages() {}
 
   static String read(Context context, byte[] data, boolean timetable) throws IOException {
+    return read(context, data, timetable, (page, total) -> {});
+  }
+
+  static String read(
+      Context context,
+      byte[] data,
+      boolean timetable,
+      java.util.function.BiConsumer<Integer, Integer> progress)
+      throws IOException {
     PDFBoxResourceLoader.init(context.getApplicationContext());
     int limit = timetable ? 6 : 30;
     try (PDDocument document = PDDocument.load(data);
@@ -32,6 +41,7 @@ final class PdfPages {
       boolean found = false;
       for (int n = 1; n <= count; n++) {
         if (Thread.currentThread().isInterrupted()) throw new LocalOcr.Failure();
+        progress.accept(n, count);
         PDPage page = document.getPage(n - 1);
         if (!page.hasContents()) continue;
         if (layout != null) layout.clear();

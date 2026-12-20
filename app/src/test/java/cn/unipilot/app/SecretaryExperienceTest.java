@@ -120,4 +120,68 @@ public class SecretaryExperienceTest {
       assertTrue(ModelTransport.requests.isEmpty());
     }
   }
+
+  private android.net.Uri textFile() {
+    android.net.Uri uri = android.net.Uri.parse("content://files/secret.txt");
+    org.robolectric.Shadows.shadowOf(context.getContentResolver())
+        .registerInputStream(
+            uri,
+            new java.io.ByteArrayInputStream(
+                "SELECTED_ONLY 复习导数\n\nPRIVATE_OTHER 联系电话 13800138000"
+                    .getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    return uri;
+  }
+
+  @Test
+  public void onlyReviewedPassagesLeaveTheDeviceOnce() throws Exception {
+    SecretaryController c = load();
+    c.importFile(textFile(), true);
+    until("本机文件", () -> !c.busy);
+    assertTrue(ModelTransport.requests.isEmpty());
+    assertFalse(c.memory.staged.content.contains("13800138000"));
+    UniPilotApp.IO.submit(() -> {}).get();
+    SecretaryController restored = load();
+    assertFalse(
+        SecretaryCloud.body("m", restored.memory, Time.now()).toString().contains("PRIVATE_OTHER"));
+    var parts = ExcerptDialog.passages(restored.memory.staged.content);
+    assertEquals(2, parts.size());
+    ModelTransport.replies.add("{\"reply\":\"收到\",\"intent\":\"chat\"}");
+    restored.submitExcerpt(parts.get(0));
+    until("选段分析", () -> !restored.busy);
+    String payload = ModelTransport.requests.get(0).toString();
+    assertTrue(payload.contains("SELECTED_ONLY"));
+    assertFalse(payload.contains("PRIVATE_OTHER"));
+    assertNull(restored.memory.staged);
+    assertNull(restored.memory.document);
+    ModelTransport.replies.add("{\"reply\":\"好\",\"intent\":\"chat\"}");
+    tell(restored, "你好啊");
+    assertFalse(ModelTransport.requests.get(1).toString().contains("SELECTED_ONLY"));
+  }
+
+  @Test
+  public void failureDoesNotAttachExcerptToNewTurn() throws Exception {
+    SecretaryController c = load();
+    c.importFile(textFile(), true);
+    until("本机文件", () -> !c.busy);
+    c.submitExcerpt("SELECTED_ONLY");
+    until("离线", () -> !c.busy);
+    assertTrue(c.retryable);
+    assertTrue(c.memory.document.once);
+    ModelTransport.replies.add("{\"reply\":\"你好\",\"intent\":\"chat\"}");
+    tell(c, "聊聊天吧");
+    assertFalse(ModelTransport.requests.get(1).toString().contains("SELECTED_ONLY"));
+    assertNull(c.memory.document);
+  }
+
+  @Test
+  public void readingCanBeCancelledBeforeSending() throws Exception {
+    SecretaryController c = load();
+    c.importFile(textFile(), false);
+    c.cancelReading();
+    assertFalse(c.busy);
+    UniPilotApp.IO.submit(() -> {}).get();
+    assertNull(load().memory.document);
+    assertFalse(c.memory.readingFile);
+    assertTrue(ModelTransport.requests.isEmpty());
+  }
 }

@@ -36,6 +36,7 @@
     <Button android:id="@+id/planTrip" android:layout_width="0dp" android:layout_height="76dp" android:layout_weight="1" android:padding="2dp" android:textSize="13sp" android:gravity="center" android:background="?android:attr/selectableItemBackground" android:textColor="#225541" android:drawableTop="@drawable/nav_trip" android:drawablePadding="5dp" android:text="@string/plan_trip"/>
     <Button android:id="@+id/pickPlan" android:layout_width="0dp" android:layout_height="76dp" android:layout_weight="1" android:padding="2dp" android:textSize="13sp" android:gravity="center" android:background="?android:attr/selectableItemBackground" android:textColor="#225541" android:drawableTop="@drawable/nav_tasks" android:drawablePadding="5dp" android:text="@string/attach_tasks"/>
     </LinearLayout>
+    <Button android:id="@+id/pickExcerpt" android:layout_width="match_parent" android:layout_height="48dp" android:background="?android:attr/selectableItemBackground" android:textColor="#225541" android:text="@string/pick_excerpt"/>
    </LinearLayout>
   </LinearLayout>
   <LinearLayout android:id="@+id/calendarPage" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">

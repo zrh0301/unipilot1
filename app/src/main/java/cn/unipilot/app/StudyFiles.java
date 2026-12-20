@@ -44,11 +44,17 @@ final class StudyFiles {
   }
 
   static Text load(Context context, Uri uri) throws Exception {
+    return load(context, uri, (page, total) -> {});
+  }
+
+  static Text load(
+      Context context, Uri uri, java.util.function.BiConsumer<Integer, Integer> progress)
+      throws Exception {
     if (uri == null || !"content".equals(uri.getScheme()))
       throw new IllegalArgumentException("请通过系统文件选择器打开文件");
     try (InputStream stream = context.getContentResolver().openInputStream(uri)) {
       if (stream == null) throw new IOException("没有读到文件");
-      return decode(context, read(stream, 8 * 1024 * 1024));
+      return decode(context, read(stream, 8 * 1024 * 1024), progress);
     }
   }
 
@@ -57,6 +63,7 @@ final class StudyFiles {
     byte[] buf = new byte[8192];
     int count;
     while ((count = stream.read(buf)) != -1) {
+      if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException("读取已取消");
       if (bytes.size() + count > limit) throw new IOException("文件太大，请选取较小的文件或必要段落");
       bytes.write(buf, 0, count);
     }
@@ -64,9 +71,15 @@ final class StudyFiles {
   }
 
   static Text decode(Context c, byte[] bytes) throws Exception {
+    return decode(c, bytes, (page, total) -> {});
+  }
+
+  private static Text decode(
+      Context c, byte[] bytes, java.util.function.BiConsumer<Integer, Integer> progress)
+      throws Exception {
     String signature = new String(bytes, 0, Math.min(bytes.length, 8), StandardCharsets.US_ASCII);
     if (signature.startsWith("%PDF-")) {
-      return new Text(PdfPages.read(c, bytes, false), "PDF 文件");
+      return new Text(PdfPages.read(c, bytes, false, progress), "PDF 文件");
     }
     if (signature.startsWith("PK")) {
       try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(bytes))) {

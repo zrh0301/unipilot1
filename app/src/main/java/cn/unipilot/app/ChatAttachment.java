@@ -9,7 +9,7 @@ import java.io.*;
 
 /** Decode locally, bound memory and discard EXIF before an explicit send. */
 final class ChatAttachment {
-  static final int FILE = 832, IMAGE = 833, PLAN = 834, OCR = 835;
+  static final int FILE = 832, IMAGE = 833, PLAN = 834, OCR = 835, EXCERPT = 836;
 
   private ChatAttachment() {}
 

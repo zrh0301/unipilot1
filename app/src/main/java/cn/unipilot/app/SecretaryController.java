@@ -32,7 +32,7 @@ final class SecretaryController {
   String status = "";
   Runnable listener;
   private int generation;
-  private java.util.concurrent.Future<?> planning;
+  private java.util.concurrent.Future<?> planning, reading;
   private byte[] retryImage;
   ChatAttachment.Picture picture;
 
@@ -62,6 +62,15 @@ final class SecretaryController {
                   if (memory.messages == null) memory.messages = new ArrayList<>();
                   if (memory.pending == null) memory.pending = new ArrayList<>();
                   if (memory.assumptions == null) memory.assumptions = new ArrayList<>();
+                  retryable = memory.document != null && memory.document.once;
+                  if (memory.readingFile) {
+                    memory.readingFile = false;
+                    memory.retryFile = true;
+                    for (Secretary.Message m : memory.messages)
+                      if ("[文件] 正在读取…".equals(m.text)) m.text = "[文件] 读取中断";
+                    message("上次读取中断，请重新选择文件。不会自动发送。", true);
+                    persist();
+                  }
                   checks = initial;
                   profile = personal;
                   state = ready;
@@ -172,52 +181,134 @@ final class SecretaryController {
     emit();
   }
 
-  void importFile(android.net.Uri uri) {
+  // A failed excerpt may be sent again only by choosing Retry on that same turn.
+  private void discardExcerptRetry() {
+    if (memory.document != null && memory.document.once) {
+      memory.document = null;
+      retryable = false;
+    }
+  }
+
+  boolean readingFile() {
+    return reading != null;
+  }
+
+  void cancelReading() {
+    if (reading == null) return;
+    generation++;
+    reading.cancel(true);
+    reading = null;
+    memory.readingFile = false;
+    busy = false;
+    status = "";
+    for (Secretary.Message m : memory.messages)
+      if ("[文件] 正在读取…".equals(m.text)) m.text = "[文件] 已取消";
+    localMessage("已停止读取，这份资料没有发送。");
+  }
+
+  void importFile(android.net.Uri uri, boolean excerpts) {
     if (busy || loading || uri == null) return;
     busy = true;
+    discardExcerptRetry();
+    memory.readingFile = true;
+    memory.retryFile = false;
     retryable = false;
     status = "正在本机读取文件，扫描页将逐页识别";
     int ticket = ++generation;
-    Secretary.Message uploaded = new Secretary.Message("user", "[文件] 正在读取…", false);
+    Secretary.Message uploaded = new Secretary.Message("user", "[文件] 正在读取…", true);
     memory.messages.add(uploaded);
+    persist();
+    reading =
+        UniPilotApp.WORK.submit(
+            () -> {
+              try {
+                String name = StudyFiles.name(app, uri);
+                StudyFiles.Text file =
+                    StudyFiles.load(
+                        app,
+                        uri,
+                        (page, total) ->
+                            main.post(
+                                () -> {
+                                  if (ticket != generation || reading == null) return;
+                                  status = "正在本机识别第 " + page + " / " + total + " 页";
+                                  emit();
+                                }));
+                boolean stage = excerpts || file.content.length() > 60000;
+                String safe =
+                    stage
+                        ? PrivateTerms.hide(
+                            PrivacyFilter.mask(file.content), settings.get(PrivateTerms.KEY))
+                        : file.content;
+                main.post(
+                    () -> {
+                      if (ticket != generation) return;
+                      reading = null;
+                      memory.readingFile = false;
+                      busy = false;
+                      status = "";
+                      if (stage) {
+                        uploaded.text = "[文件] 本机选段";
+                        memory.staged = new Secretary.Document("本机选段", safe);
+                        localMessage(
+                            (file.content.length() > 60000 ? "文件超过六万字，可以分段选择。" : "")
+                                + "已在本机打开，还没发送。请选出要分析的部分。");
+                      } else {
+                        uploaded.localOnly = false;
+                        uploaded.text = "[文件] " + name;
+                        acceptDocument(name, safe, false);
+                      }
+                    });
+              } catch (Exception ex) {
+                main.post(
+                    () -> {
+                      if (ticket != generation) return;
+                      reading = null;
+                      busy = false;
+                      memory.readingFile = false;
+                      memory.retryFile = true;
+                      status = "";
+                      uploaded.text = "[文件] 读取未完成";
+                      localMessage(
+                          ex instanceof IllegalArgumentException
+                                  || ex instanceof java.io.IOException
+                                      && ex.getMessage() != null
+                                      && ex.getMessage().matches("(?s).*[一-龥].*")
+                              ? ex.getMessage()
+                              : "没有读到这个文件，请重新选择 PDF、DOCX 或文本文件。");
+                    });
+              }
+            });
     emit();
-    UniPilotApp.WORK.execute(
-        () -> {
-          try {
-            String name = StudyFiles.name(app, uri);
-            StudyFiles.Text file = StudyFiles.load(app, uri);
-            main.post(
-                () -> {
-                  if (ticket != generation) return;
-                  uploaded.text = "[文件] " + name;
-                  acceptDocument(name, file.content);
-                });
-          } catch (Exception ex) {
-            main.post(
-                () -> {
-                  if (ticket != generation) return;
-                  busy = false;
-                  status = "";
-                  uploaded.text = "[文件] 读取未完成";
-                  message(
-                      ex.getMessage() != null && ex.getMessage().matches("(?s).*[一-龥].*")
-                          ? ex.getMessage()
-                          : "没有读到这个文件，请重新选择 PDF、DOCX 或文本文件。",
-                      true);
-                  persist();
-                  emit();
-                });
-          }
-        });
+  }
+
+  void submitExcerpt(String content) {
+    if (busy || loading || memory.staged == null || content.isEmpty() || content.length() > 60000)
+      return;
+    memory.staged = null;
+    memory.messages.add(new Secretary.Message("user", "[文件] 已核对选段", false));
+    acceptDocument("已核对选段", content, true);
+  }
+
+  void removeMaterial(boolean staged) {
+    if (busy) return;
+    if (staged) memory.staged = null;
+    else {
+      memory.document = null;
+      retryable = false;
+    }
+    memory.retryFile = false;
+    localMessage(staged ? "已移除本机选段材料。" : "后续对话不再附上这份资料。");
   }
 
   void importText(String name, String content) {
     if (busy || loading) return;
+    discardExcerptRetry();
     memory.messages.add(new Secretary.Message("user", "[文件] " + name, false));
-    acceptDocument(name, content);
+    acceptDocument(name, content, false);
   }
 
-  private void acceptDocument(String name, String content) {
+  private void acceptDocument(String name, String content, boolean once) {
     changes.reset();
     memory.lastEventIds.clear();
     busy = false;
@@ -229,6 +320,7 @@ final class SecretaryController {
       return;
     }
     memory.document = new Secretary.Document(name, content);
+    memory.document.once = once;
     memory.conflict = false;
     memory.followUp = null;
     retryImage = null;
@@ -541,6 +633,7 @@ final class SecretaryController {
       emit();
       return;
     }
+    discardExcerptRetry();
     retryImage = picture == null ? null : picture.jpeg;
     picture = null;
     Secretary.Message turn =
@@ -1042,6 +1135,10 @@ final class SecretaryController {
                     status = "";
                     if (loaded != null) state = loaded;
                     if (result != null) retryImage = null;
+                    if (!localOnly
+                        && result != null
+                        && memory.document != null
+                        && memory.document.once) memory.document = null;
                     if (error != null) {
                       if (result != null) {
                         memory.pending = snapshot.pending;

@@ -27,7 +27,8 @@ public final class Secretary {
     public transient int tone;
     public List<Message> messages = new ArrayList<>();
     public List<Item> pending = new ArrayList<>();
-    public Document document;
+    public Document document, staged;
+    public boolean readingFile, retryFile;
     public StudyFollowUp followUp;
     public List<String> assumptions = new ArrayList<>();
     public long selectedFrom, selectedUntil, lastSavedAt;
@@ -38,6 +39,7 @@ public final class Secretary {
 
   public static final class Document {
     public String name, content;
+    public boolean once;
 
     public Document(String name, String content) {
       this.name = name;

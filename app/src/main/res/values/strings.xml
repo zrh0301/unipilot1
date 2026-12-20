@@ -36,7 +36,8 @@
  <string name="remove_image">移除图片</string>
  <string name="image_desc">待发送的图片</string>
  <string name="attach_image">图片</string>
- <string name="attach_file">文件</string>
+ <string name="attach_file">全文分析</string>
+ <string name="pick_excerpt">只在本机打开文件，选段后发送</string>
  <string name="attach_courses">导入课表</string>
  <string name="attach_tasks">导入计划</string>
  <string name="attach_ocr">图片/PDF 识别</string>

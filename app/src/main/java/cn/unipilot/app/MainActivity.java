@@ -116,6 +116,7 @@ public class MainActivity extends Activity {
           if (controller.picture != null) recognize(null, controller.picture);
         });
     ui.pickImage.setOnClickListener(v -> pick(ChatAttachment.IMAGE));
+    ui.pickExcerpt.setOnClickListener(v -> pick(ChatAttachment.EXCERPT));
     ui.pickFile.setOnClickListener(v -> pick(ChatAttachment.FILE));
     ui.pickPlan.setOnClickListener(v -> pick(ChatAttachment.PLAN));
     ui.pickCourses.setOnClickListener(
@@ -548,6 +549,8 @@ public class MainActivity extends Activity {
               false);
       status.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 2));
       status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+      if (controller.readingFile())
+        action(row, "取消读取", controller::cancelReading, false).setEnabled(true);
       if (controller.canStop())
         action(row, "停止等待", controller::stopWaiting, false).setEnabled(true);
     }
@@ -699,6 +702,23 @@ public class MainActivity extends Activity {
         optionButton(
             option.label, () -> controller.useOption(option), option == controller.options.get(0));
       button(ui.chatMessages, "重新规划", controller::regenerate, false);
+    }
+    if (!controller.busy) {
+      if (controller.memory.retryFile)
+        button(ui.chatMessages, "重新选择文件", () -> pick(ChatAttachment.EXCERPT), false);
+      if (controller.memory.staged != null) {
+        LinearLayout box = card(ui.chatMessages);
+        text(box, "仅在本机 · " + controller.memory.staged.content.length() + " 字", 15, green, true);
+        LinearLayout row = actionRow(box);
+        action(row, "移除文件", () -> controller.removeMaterial(true), false);
+        action(row, "选择段落", () -> ExcerptDialog.open(this, controller), true);
+      }
+      if (controller.memory.document != null) {
+        LinearLayout row = actionRow(ui.chatMessages);
+        text(row, controller.memory.document.once ? "选段待重试" : "后续消息将附带资料", 13, green, false)
+            .setLayoutParams(new LinearLayout.LayoutParams(0, -2, 2));
+        action(row, "移除资料", () -> controller.removeMaterial(false), false);
+      }
     }
     Dialogue.Question question = controller.question();
     if (question != null && controller.picture == null) {
@@ -1134,7 +1154,7 @@ public class MainActivity extends Activity {
     }
     if (which != ChatAttachment.IMAGE) {
       navigate(CHAT);
-      controller.importFile(uri);
+      controller.importFile(uri, which == ChatAttachment.EXCERPT);
       return;
     }
     AlertDialog waiting =
@@ -1527,6 +1547,7 @@ public class MainActivity extends Activity {
         && data != null
         && (request == ChatAttachment.IMAGE
             || request == ChatAttachment.OCR
+            || request == ChatAttachment.EXCERPT
             || request == ChatAttachment.FILE
             || request == ChatAttachment.PLAN)) {
       importUri(request, data.getData());
