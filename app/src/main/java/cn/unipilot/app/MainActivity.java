@@ -583,9 +583,7 @@ public class MainActivity extends Activity {
             green,
             true);
       }
-      String warning =
-          PlanReasons.overload(
-              controller.state, controller.batch, controller.batch.entries(), controller.profile);
+      String warning = controller.loadWarning();
       if (!warning.isEmpty()) text(ui.chatMessages, warning, 14, Color.rgb(159, 76, 34), true);
       if (!controller.reviewError.isEmpty())
         text(ui.chatMessages, controller.reviewError, 15, Color.rgb(170, 50, 40), false);
@@ -633,9 +631,7 @@ public class MainActivity extends Activity {
         }
       }
       if (!controller.review.isEmpty()) {
-        String warning =
-            PlanReasons.overload(
-                controller.state, controller.batch, controller.batch.entries(), controller.profile);
+        String warning = controller.loadWarning();
         if (!warning.isEmpty()) text(ui.chatMessages, warning, 14, Color.rgb(159, 76, 34), true);
         button(
             ui.chatMessages,

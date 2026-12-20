@@ -9,7 +9,7 @@ import java.util.*;
 public final class PlanReasons {
   private PlanReasons() {}
 
-  public static String overload(State state, Batch plan, List<Event> draft, SecretaryProfile p) {
+  public static String overload(State state, List<Event> draft, SecretaryProfile p) {
     Map<LocalDate, Integer> extra = ProjectPlanner.projectLoad(draft);
     if (extra.isEmpty()) return "";
     Set<String> replacing = new HashSet<>();
@@ -31,7 +31,7 @@ public final class PlanReasons {
   }
 
   public static String explain(
-      State state, Batch batch, List<Event> draft, SecretaryProfile profile, long now) {
+      State state, Batch batch, List<Event> draft, SecretaryProfile profile) {
     if (draft.isEmpty()) return "只取消你选中的这次安排，确认前保留原日程。";
     Set<String> reasons = new LinkedHashSet<>();
     boolean projects = draft.stream().anyMatch(e -> e.origin != null && e.origin.projectTask);
@@ -60,9 +60,10 @@ public final class PlanReasons {
               + " 小时 "
               + (deadline - finish) % 60
               + " 分钟，含其他日程。");
-    if (!projects && !batch.isRecovery() && batch.originalEdit() == null)
+    if (batch.isShift()) reasons.add("只挪动临时占用时间内还没开始的灵活事项，保留原时长，固定安排不动。");
+    else if (!projects && !batch.isRecovery() && batch.originalEdit() == null)
       reasons.add("先排指定时间，再为灵活事项找空档，预留用餐、通勤和任务切换时间。");
-    String warning = overload(state, batch, draft, profile);
+    String warning = overload(state, draft, profile);
     if (!warning.isEmpty()) reasons.add(warning);
     reasons.addAll(batch.notes);
     reasons.add("这些是初排依据。手动改动的时间会在保存时重新检查。");

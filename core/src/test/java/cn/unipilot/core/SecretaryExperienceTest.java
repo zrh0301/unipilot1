@@ -34,12 +34,11 @@ public class SecretaryExperienceTest {
     Map<LocalDate, Integer> load = ProjectPlanner.projectLoad(after.events);
     assertEquals(3, load.size());
     assertTrue(load.values().stream().allMatch(n -> n == 120));
-    assertTrue(PlanReasons.explain(saved, next, next.entries(), a.profile, now).contains("120 分钟"));
-    assertTrue(PlanReasons.overload(saved, next, next.entries(), a.profile).isEmpty());
+    assertTrue(PlanReasons.explain(saved, next, next.entries(), a.profile).contains("120 分钟"));
+    assertTrue(PlanReasons.overload(saved, next.entries(), a.profile).isEmpty());
     b.deadline = Time.format(Time.at(date, 22, 0));
     Batch tight = Secretary.preview(saved, List.of(b), null, Map.of(), now);
-    assertTrue(
-        PlanReasons.overload(saved, tight, tight.entries(), b.profile).contains("超过每天目标 120 分钟"));
+    assertTrue(PlanReasons.overload(saved, tight.entries(), b.profile).contains("超过每天目标 120 分钟"));
     assertEquals(1, saved.events.size());
   }
 

@@ -524,12 +524,26 @@ final class SecretaryController {
     return true;
   }
 
+  private List<Event> currentDraft() {
+    List<Event> proposed = new ArrayList<>();
+    for (ScheduleForm.Draft draft : review) proposed.add(draft.read());
+    return proposed;
+  }
+
+  String loadWarning() {
+    if (review.stream().noneMatch(d -> d.original.origin != null && d.original.origin.projectTask))
+      return "";
+    try {
+      return PlanReasons.overload(state, currentDraft(), profile);
+    } catch (IllegalArgumentException invalid) {
+      return invalid.getMessage();
+    }
+  }
+
   String explanation() {
     if (batch == null) return "先告诉我要安排什么，有草稿后我就能解释取舍。";
     try {
-      List<Event> proposed = new ArrayList<>();
-      for (ScheduleForm.Draft draft : review) proposed.add(draft.read());
-      return PlanReasons.explain(state, batch, proposed, profile, Time.now());
+      return PlanReasons.explain(state, batch, currentDraft(), profile);
     } catch (IllegalArgumentException ex) {
       return ex.getMessage();
     }
