@@ -342,47 +342,160 @@ public class MainActivity extends Activity {
     choice.setPadding(dp(12), dp(10), dp(12), dp(10));
   }
 
+  private LinearLayout actionRow(LinearLayout parent) {
+    LinearLayout row = new LinearLayout(this);
+    row.setGravity(Gravity.CENTER_VERTICAL);
+    parent.addView(row, new LinearLayout.LayoutParams(-1, -2));
+    return row;
+  }
+
+  private Button action(LinearLayout row, String label, Runnable click, boolean primary) {
+    Button choice = button(row, label, click, primary);
+    choice.setTextSize(14);
+    choice.setMinWidth(0);
+    choice.setPadding(dp(4), dp(8), dp(4), dp(8));
+    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
+    p.topMargin = dp(8);
+    if (row.getChildCount() > 1) p.setMarginStart(dp(8));
+    choice.setLayoutParams(p);
+    return choice;
+  }
+
+  private static String dayLabel(long at) {
+    LocalDate date = LocalDate.parse(Time.format(at).substring(0, 10));
+    if (date.equals(Time.today())) return "今天";
+    if (date.equals(Time.today().plusDays(1))) return "明天";
+    return date.format(DateTimeFormatter.ofPattern("M月d日 E", Locale.CHINA));
+  }
+
+  private void proposalCard(ScheduleForm.Draft draft) {
+    LinearLayout box = card(ui.chatMessages);
+    try {
+      Event e = draft.read();
+      text(box, e.title, 17, ink, true);
+      String end =
+          Time.format(e.start).substring(0, 10).equals(Time.format(e.end).substring(0, 10))
+              ? Time.clock(e.end)
+              : Time.format(e.end);
+      text(box, dayLabel(e.start) + "   " + Time.clock(e.start) + " – " + end, 18, green, true);
+      String detail = (e.end - e.start) + " 分钟";
+      if (!e.location.isEmpty()) detail += "  ·  " + e.location;
+      if (e.origin.lead > 0) detail += "  ·  提前 " + e.origin.lead + " 分钟提醒";
+      text(box, detail, 14, ink, false);
+      if (e.origin.deadline > 0)
+        text(box, "截止 " + Time.format(e.origin.deadline), 14, green, false);
+    } catch (IllegalArgumentException invalid) {
+      draft.expanded = true;
+    }
+    button(
+        box,
+        draft.expanded ? "收起修改" : "编辑时间与详情",
+        () -> {
+          draft.expanded = !draft.expanded;
+          if (!draft.expanded)
+            try {
+              draft.read();
+            } catch (IllegalArgumentException ex) {
+              draft.expanded = true;
+              toast(ex.getMessage());
+              return;
+            }
+          renderMessages();
+        },
+        false);
+    ScheduleForm form = new ScheduleForm(this, draft, !controller.busy, true);
+    form.setVisibility(draft.expanded ? View.VISIBLE : View.GONE);
+    box.addView(form, new LinearLayout.LayoutParams(-1, -2));
+  }
+
   private void renderMessages() {
     ui.chatMessages.removeAllViews();
     List<Secretary.Message> messages = controller.memory.messages;
-    if (messages.isEmpty()) {
-      LinearLayout welcome = new LinearLayout(this);
-      welcome.setOrientation(LinearLayout.VERTICAL);
-      welcome.setPadding(dp(4), dp(40), dp(4), dp(20));
+    if (messages.isEmpty() && !controller.loading) {
+      LinearLayout welcome = column();
+      welcome.setPadding(dp(4), dp(24), dp(4), dp(12));
       ui.chatMessages.addView(welcome);
-      text(welcome, "今天，有什么要安排？", 26, ink, true);
-      text(welcome, "把想做的事告诉我，我会帮你找空档。", 16, Color.rgb(111, 128, 116), false);
-      text(welcome, "比如，下周五前复习完高数，帮我分几天安排。", 14, Color.rgb(141, 153, 141), false);
+      int hour = Integer.parseInt(Time.clock(Time.now()).substring(0, 2));
+      String greeting = hour < 6 ? "夜深了" : hour < 12 ? "早上好" : hour < 18 ? "下午好" : "晚上好";
+      text(welcome, greeting + "，今天想做什么？", 23, ink, true);
+      text(welcome, "说个大概就行，时间和细节我们一起定。", 15, Color.rgb(76, 100, 87), false);
+      LinearLayout actions = actionRow(welcome);
+      action(actions, "今日简报", () -> controller.send("今日简报"), false);
+      action(actions, "安排任务", controller::promptTask, false);
+      action(actions, "我的偏好", () -> ProfileDialog.open(this, controller), false);
     }
+    long previous = 0;
     for (Secretary.Message m : messages) {
       boolean user = "user".equals(m.role);
-      LinearLayout row = new LinearLayout(this);
-      row.setOrientation(LinearLayout.VERTICAL);
-      row.setGravity(user ? Gravity.END : Gravity.START);
-      LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
-      rowParams.bottomMargin = dp(16);
-      ui.chatMessages.addView(row, rowParams);
-      TextView label = text(row, user ? "你" : "UniPilot", 11, Color.rgb(132, 146, 134), false);
-      LinearLayout.LayoutParams labelParams = (LinearLayout.LayoutParams) label.getLayoutParams();
-      labelParams.gravity = user ? Gravity.END : Gravity.START;
+      if (m.at > 0 && (previous == 0 || m.at - previous >= 15)) {
+        TextView time =
+            text(
+                ui.chatMessages,
+                dayLabel(m.at) + "   " + Time.clock(m.at),
+                12,
+                Color.rgb(94, 113, 99),
+                false);
+        time.setGravity(Gravity.CENTER);
+        time.setPadding(0, dp(6), 0, dp(12));
+      }
+      previous = m.at;
       TextView bubble = new TextView(this);
       bubble.setText(m.text);
       bubble.setTextSize(16);
-      bubble.setLineSpacing(dp(4), 1);
+      bubble.setLineSpacing(dp(3), 1);
       bubble.setTextColor(user ? Color.WHITE : ink);
       bubble.setTextIsSelectable(true);
-      bubble.setPadding(dp(15), dp(12), dp(15), dp(12));
+      bubble.setPadding(dp(15), dp(11), dp(15), dp(11));
       bubble.setBackground(shape(user ? green : Color.WHITE, 16));
-      bubble.setMaxWidth(getResources().getDisplayMetrics().widthPixels - dp(64));
-      row.addView(bubble, new LinearLayout.LayoutParams(-2, -2));
+      bubble.setMaxWidth(getResources().getDisplayMetrics().widthPixels - dp(68));
+      LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+      p.gravity = user ? Gravity.END : Gravity.START;
+      p.bottomMargin = dp(12);
+      ui.chatMessages.addView(bubble, p);
+      if (user && !m.localOnly && !m.text.startsWith("[")) {
+        bubble.setOnLongClickListener(
+            v -> {
+              if (controller.busy) return true;
+              new AlertDialog.Builder(this)
+                  .setItems(
+                      new String[] {"重新编辑", "复制文字"},
+                      (d, i) -> {
+                        if (i == 0) {
+                          if (ui.composer.length() > 0) {
+                            toast("输入框里还有内容，请先保留或清空。");
+                            return;
+                          }
+                          ui.composer.setText(m.text);
+                          ui.composer.setSelection(m.text.length());
+                          ui.composer.requestFocus();
+                          ui.composer.post(
+                              () ->
+                                  getSystemService(InputMethodManager.class)
+                                      .showSoftInput(
+                                          ui.composer, InputMethodManager.SHOW_IMPLICIT));
+                        } else
+                          getSystemService(ClipboardManager.class)
+                              .setPrimaryClip(ClipData.newPlainText("消息", m.text));
+                      })
+                  .show();
+              return true;
+            });
+      }
     }
-    if (controller.busy)
-      text(
-          ui.chatMessages,
-          controller.status.isEmpty() ? "我想想…" : controller.status + "…",
-          14,
-          Color.GRAY,
-          false);
+    if (controller.busy) {
+      LinearLayout row = actionRow(ui.chatMessages);
+      TextView status =
+          text(
+              row,
+              controller.status.isEmpty() ? "我想想…" : controller.status + "…",
+              14,
+              green,
+              false);
+      status.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 2));
+      status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+      if (controller.canStop())
+        action(row, "停止等待", controller::stopWaiting, false).setEnabled(true);
+    }
     int reviewTop = ui.chatMessages.getChildCount();
     if (controller.batch != null) {
       boolean projects =
@@ -405,7 +518,7 @@ public class MainActivity extends Activity {
       if (!controller.review.isEmpty())
         text(
             ui.chatMessages,
-            controller.batch.isRecovery() ? "确认补排" : projects ? "确认任务安排" : "确认日程 · 可手动修改",
+            controller.batch.isRecovery() ? "确认补排" : projects ? "确认任务安排" : "待确认的安排",
             19,
             ink,
             true);
@@ -421,22 +534,25 @@ public class MainActivity extends Activity {
             projectCard(group, steps);
           }
         } else {
-          ScheduleForm card = new ScheduleForm(this, draft, !controller.busy, true);
-          LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
-          p.topMargin = dp(12);
-          ui.chatMessages.addView(card, p);
+          proposalCard(draft);
         }
       }
       if (!controller.reviewError.isEmpty())
         text(ui.chatMessages, controller.reviewError, 14, Color.rgb(170, 50, 40), false);
-      button(
-          ui.chatMessages,
-          cancellation == null ? "就这样安排" : controller.review.isEmpty() ? "确认取消这项日程" : "确认取消并保存新安排",
-          controller::commit,
-          true);
-      if (cancellation != null) button(ui.chatMessages, "保留原日程", controller::keepCalendar, false);
-      if (!controller.review.isEmpty())
-        button(ui.chatMessages, "重新规划", controller::regenerate, false);
+      if (cancellation == null) {
+        LinearLayout row = actionRow(ui.chatMessages);
+        action(row, "重新规划", controller::regenerate, false);
+        action(row, "就这样安排", controller::commit, true);
+      } else {
+        button(
+            ui.chatMessages,
+            controller.review.isEmpty() ? "确认取消这项日程" : "确认取消并保存新安排",
+            controller::commit,
+            true);
+        button(ui.chatMessages, "保留原日程", controller::keepCalendar, false);
+        if (!controller.review.isEmpty())
+          button(ui.chatMessages, "重新规划", controller::regenerate, false);
+      }
       if (controller.batch.isRecovery())
         button(ui.chatMessages, "取消补排", controller::cancelRecovery, false);
     } else if (!controller.busy && !controller.cancellationChoices.isEmpty()) {
@@ -477,12 +593,13 @@ public class MainActivity extends Activity {
     if (check != null) {
       LinearLayout follow = card(ui.chatMessages);
       text(follow, "刚才的「" + check.title + "」完成了吗？", 17, ink, true);
-      button(follow, "已完成", () -> controller.change(check, true), true);
-      button(follow, "还差一点", () -> controller.remaining(check, 0), false);
-      button(
-          follow, "没开始", () -> controller.remaining(check, (int) (check.end - check.start)), false);
-      button(
-          follow, "这次不再问", () -> controller.updateChecks(p -> p.dismiss(check, Time.now())), false);
+      LinearLayout top = actionRow(follow), bottom = actionRow(follow);
+      action(top, "已完成", () -> controller.change(check, true), true);
+      action(top, "还差一点", () -> controller.remaining(check, 0), false);
+      action(
+          bottom, "没开始", () -> controller.remaining(check, (int) (check.end - check.start)), false);
+      action(
+          bottom, "这次不再问", () -> controller.updateChecks(p -> p.dismiss(check, Time.now())), false);
     } else if (controller.checks.enabled
         && messages.isEmpty()
         && !controller.busy

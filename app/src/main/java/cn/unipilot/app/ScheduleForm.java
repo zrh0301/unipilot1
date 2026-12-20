@@ -26,6 +26,7 @@ final class ScheduleForm extends LinearLayout {
 
   static final class Draft {
     final Event original;
+    boolean expanded;
     final Map<String, String> values = new LinkedHashMap<>();
 
     Draft(Event event) {

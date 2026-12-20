@@ -10,7 +10,7 @@
  <string name="more">资料与设置</string>
  <string name="voice">语音</string>
  <string name="voice_input">用语音告诉秘书</string>
- <string name="chat_hint">跟我说说，要做些什么…</string>
+ <string name="chat_hint">跟我说说…</string>
  <string name="send">发送</string>
  <string name="chat_tab">助理</string>
  <string name="calendar_tab">日程</string>

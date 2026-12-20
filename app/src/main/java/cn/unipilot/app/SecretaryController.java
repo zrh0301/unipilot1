@@ -31,6 +31,7 @@ final class SecretaryController {
   String status = "";
   Runnable listener;
   private int generation;
+  private java.util.concurrent.Future<?> planning;
   private byte[] retryImage;
   ChatAttachment.Picture picture;
 
@@ -692,6 +693,29 @@ final class SecretaryController {
     request(localOnly, false, null);
   }
 
+  boolean canStop() {
+    return busy && planning != null;
+  }
+
+  void stopWaiting() {
+    if (!canStop()) return;
+    generation++;
+    planning.cancel(true);
+    planning = null;
+    busy = false;
+    status = "";
+    retryImage = null;
+    memory.document = null;
+    for (int i = memory.messages.size() - 1; i >= 0; i--) {
+      Secretary.Message m = memory.messages.get(i);
+      if ("user".equals(m.role)) {
+        m.localOnly = true;
+        break;
+      }
+    }
+    localMessage("好，先停在这里。日程没变，想怎么改？");
+  }
+
   private void request(boolean localOnly, boolean replan, Event cancel) {
     final List<Event> previous =
         replan && batch != null ? batch.entries() : Collections.emptyList();
@@ -718,202 +742,206 @@ final class SecretaryController {
     cancellationChoices.clear();
     review.clear();
     reviewError = "";
-    emit();
-    UniPilotApp.WORK.execute(
-        () -> {
-          Secretary.Reply reply = null;
-          Secretary.Batch planned = null;
-          State fresh = null;
-          String failure = null;
-          AssistantErrors.Stage stage = AssistantErrors.Stage.CALENDAR;
-          boolean cancelled = false, localReply = localOnly;
-          List<Replanning.Option> alternatives = new ArrayList<>();
-          try {
-            fresh = repo.load();
-            if (localOnly) {
-              reply = new Secretary.Reply();
-              reply.text = cancel != null ? "我把调整放在下面了。确认前，原日程和提醒都保留。" : "我核对了最新的空档。";
-              reply.schedule = true;
-              reply.items = snapshot.pending;
-              reply.assumptions = snapshot.assumptions;
-            } else {
-              stage = AssistantErrors.Stage.MODEL;
-              Settings.ModelConfig config = settings.model();
-              Secretary.Item simple = null;
-              if ((config.endpoint.trim().isEmpty()
-                      || config.key.trim().isEmpty()
-                      || config.model.trim().isEmpty())
-                  && image == null
-                  && snapshot.document == null
-                  && snapshot.pending.isEmpty()
-                  && !snapshot.messages.isEmpty()) {
-                simple =
-                    Replanning.simple(
-                        snapshot.messages.get(snapshot.messages.size() - 1).text,
-                        Time.now(),
+    planning =
+        UniPilotApp.WORK.submit(
+            () -> {
+              Secretary.Reply reply = null;
+              Secretary.Batch planned = null;
+              State fresh = null;
+              String failure = null;
+              AssistantErrors.Stage stage = AssistantErrors.Stage.CALENDAR;
+              boolean cancelled = false, localReply = localOnly;
+              List<Replanning.Option> alternatives = new ArrayList<>();
+              try {
+                fresh = repo.load();
+                if (localOnly) {
+                  reply = new Secretary.Reply();
+                  reply.text = cancel != null ? "我把调整放在下面了。确认前，原日程和提醒都保留。" : "我核对了最新的空档。";
+                  reply.schedule = true;
+                  reply.items = snapshot.pending;
+                  reply.assumptions = snapshot.assumptions;
+                } else {
+                  stage = AssistantErrors.Stage.MODEL;
+                  Settings.ModelConfig config = settings.model();
+                  Secretary.Item simple = null;
+                  if ((config.endpoint.trim().isEmpty()
+                          || config.key.trim().isEmpty()
+                          || config.model.trim().isEmpty())
+                      && image == null
+                      && snapshot.document == null
+                      && snapshot.pending.isEmpty()
+                      && !snapshot.messages.isEmpty()) {
+                    simple =
+                        Replanning.simple(
+                            snapshot.messages.get(snapshot.messages.size() - 1).text,
+                            Time.now(),
+                            snapshot.selectedUntil > snapshot.selectedFrom
+                                ? new Window(snapshot.selectedFrom, snapshot.selectedUntil)
+                                : null);
+                  }
+                  if (simple != null) {
+                    localReply = true;
+                    reply = new Secretary.Reply();
+                    reply.schedule = true;
+                    reply.text = "我在手机上帮你排好了草稿。";
+                    reply.items.add(simple);
+                  } else reply = SecretaryCloud.ask(config, snapshot, Time.now(), image);
+                }
+                List<Secretary.Item> tasks = reply.items.isEmpty() ? snapshot.pending : reply.items;
+                if (!reply.keepSelection) snapshot.selectedFrom = snapshot.selectedUntil = 0;
+                for (Secretary.Item item : tasks) item.profile = profile;
+                snapshot.pending = tasks;
+                if (reply.schedule && (!tasks.isEmpty() || cancel != null)) {
+                  String missing = Secretary.missing(tasks);
+                  if (!missing.isEmpty()) reply.text = missing;
+                  else {
+                    stage = AssistantErrors.Stage.WEATHER;
+                    Map<String, RainForecast> weather = new HashMap<>();
+                    for (Secretary.Item item : tasks)
+                      if (item.outdoor && !weather.containsKey(item.city)) {
+                        main.post(
+                            () -> {
+                              if (ticket == generation) {
+                                status = "正在看天气，避开下雨的时间";
+                                emit();
+                              }
+                            });
+                        WeatherClient.City city = WeatherClient.cities(item.city).get(0);
+                        weather.put(item.city, WeatherClient.query(city, false));
+                      }
+                    stage = AssistantErrors.Stage.PLANNING;
+                    long now = Time.now();
+                    Window slot =
                         snapshot.selectedUntil > snapshot.selectedFrom
                             ? new Window(snapshot.selectedFrom, snapshot.selectedUntil)
-                            : null);
-              }
-              if (simple != null) {
-                localReply = true;
-                reply = new Secretary.Reply();
-                reply.schedule = true;
-                reply.text = "我在手机上帮你排好了草稿。";
-                reply.items.add(simple);
-              } else reply = SecretaryCloud.ask(config, snapshot, Time.now(), image);
-            }
-            List<Secretary.Item> tasks = reply.items.isEmpty() ? snapshot.pending : reply.items;
-            if (!reply.keepSelection) snapshot.selectedFrom = snapshot.selectedUntil = 0;
-            for (Secretary.Item item : tasks) item.profile = profile;
-            snapshot.pending = tasks;
-            if (reply.schedule && (!tasks.isEmpty() || cancel != null)) {
-              String missing = Secretary.missing(tasks);
-              if (!missing.isEmpty()) reply.text = missing;
-              else {
-                stage = AssistantErrors.Stage.WEATHER;
-                Map<String, RainForecast> weather = new HashMap<>();
-                for (Secretary.Item item : tasks)
-                  if (item.outdoor && !weather.containsKey(item.city)) {
-                    main.post(
-                        () -> {
-                          if (ticket == generation) {
-                            status = "正在看天气，避开下雨的时间";
-                            emit();
-                          }
-                        });
-                    WeatherClient.City city = WeatherClient.cities(item.city).get(0);
-                    weather.put(item.city, WeatherClient.query(city, false));
-                  }
-                stage = AssistantErrors.Stage.PLANNING;
-                long now = Time.now();
-                Window slot =
-                    snapshot.selectedUntil > snapshot.selectedFrom
-                        ? new Window(snapshot.selectedFrom, snapshot.selectedUntil)
-                        : null;
-                if (cancel != null
-                    && slot != null
-                    && !tasks.isEmpty()
-                    && !tasks.get(0).start.isEmpty()
-                    && (Time.parse(tasks.get(0).start) - tasks.get(0).travel < slot.start
-                        || Time.parse(tasks.get(0).start) + tasks.get(0).minutes > slot.end)) {
-                  // The selected gap was calculated with the event that the user now wants removed.
-                  slot = null;
-                  snapshot.selectedFrom = snapshot.selectedUntil = 0;
-                }
-                try {
-                  planned = Secretary.previewChange(fresh, cancel, tasks, slot, weather, now);
-                } catch (IllegalArgumentException ex) {
-                  localReply = true;
-                  reply.text = ex.getMessage();
-                }
-                if (planned == null || replan && !previous.isEmpty()) {
-                  try {
-                    alternatives.addAll(
-                        Replanning.options(
-                            fresh, tasks, slot, cancel, weather, now, previous, skipped));
-                  } catch (IllegalArgumentException invalid) {
-                    reply.text = invalid.getMessage();
-                  }
-                  if (replan && !alternatives.isEmpty()) {
-                    Replanning.Option chosen = alternatives.get(0);
-                    snapshot.pending = chosen.items;
-                    if (chosen.release) snapshot.selectedFrom = snapshot.selectedUntil = 0;
-                    planned = chosen.batch;
-                    reply.text = "这次建议 " + chosen.label + "。时长和截止要求不变。";
-                    alternatives.clear();
-                  } else if (!alternatives.isEmpty()) {
-                    reply.text =
-                        explainOptions(reply.text, tasks, alternatives.get(0), cancel, slot);
-                  } else if (replan && planned != null && !previous.isEmpty()) {
-                    reply.text = "按现在的时长和截止要求，我没找到更合适的第二个时段。可以改短一点，或告诉我哪天也方便。";
-                  } else if (planned == null && replan) {
-                    reply.text = "目前没有可替换的空档。可以告诉我“缩短到30分钟”或“改到明天上午九点”，也可以指定要取消的日程。";
-                  }
-                }
-              }
-            }
-          } catch (Exception ex) {
-            cancelled = ex instanceof UploadReview.Cancelled;
-            failure =
-                image != null
-                        && ex instanceof Network.HttpFailure
-                        && (((Network.HttpFailure) ex).status == 400
-                            || ((Network.HttpFailure) ex).status == 415
-                            || ((Network.HttpFailure) ex).status == 422)
-                    ? "当前模型没有接受图片。请换用支持图片的模型后重试，或输入图片中的文字。"
-                    : AssistantErrors.describe(ex, stage);
-          }
-          final Secretary.Reply result = reply;
-          final Secretary.Batch proposed = planned;
-          final State loaded = fresh;
-          final boolean declined = cancelled;
-          final boolean privateReply = localReply;
-          final String error = failure;
-          final boolean retryPlan = reply != null && !snapshot.pending.isEmpty();
-          main.post(
-              () -> {
-                if (ticket != generation) return;
-                busy = false;
-                status = "";
-                if (loaded != null) state = loaded;
-                if (result != null) retryImage = null;
-                if (error != null) {
-                  if (result != null) {
-                    memory.pending = snapshot.pending;
-                    memory.assumptions = result.assumptions;
-                    memory.selectedFrom = snapshot.selectedFrom;
-                    memory.selectedUntil = snapshot.selectedUntil;
-                    if (!privateReply) message(result.text, false);
-                  }
-                  if (memory.messages.isEmpty()
-                      || !error.equals(memory.messages.get(memory.messages.size() - 1).text))
-                    message(error, true);
-                  if (declined) {
-                    memory.document = null;
-                    retryImage = null;
-                    for (int i = memory.messages.size() - 1; i >= 0; i--) {
-                      Secretary.Message m = memory.messages.get(i);
-                      if ("user".equals(m.role)) {
-                        m.localOnly = true;
-                        break;
+                            : null;
+                    if (cancel != null
+                        && slot != null
+                        && !tasks.isEmpty()
+                        && !tasks.get(0).start.isEmpty()
+                        && (Time.parse(tasks.get(0).start) - tasks.get(0).travel < slot.start
+                            || Time.parse(tasks.get(0).start) + tasks.get(0).minutes > slot.end)) {
+                      // The selected gap was calculated with the event that the user now wants
+                      // removed.
+                      slot = null;
+                      snapshot.selectedFrom = snapshot.selectedUntil = 0;
+                    }
+                    try {
+                      planned = Secretary.previewChange(fresh, cancel, tasks, slot, weather, now);
+                    } catch (IllegalArgumentException ex) {
+                      localReply = true;
+                      reply.text = ex.getMessage();
+                    }
+                    if (planned == null || replan && !previous.isEmpty()) {
+                      try {
+                        alternatives.addAll(
+                            Replanning.options(
+                                fresh, tasks, slot, cancel, weather, now, previous, skipped));
+                      } catch (IllegalArgumentException invalid) {
+                        reply.text = invalid.getMessage();
+                      }
+                      if (replan && !alternatives.isEmpty()) {
+                        Replanning.Option chosen = alternatives.get(0);
+                        snapshot.pending = chosen.items;
+                        if (chosen.release) snapshot.selectedFrom = snapshot.selectedUntil = 0;
+                        planned = chosen.batch;
+                        reply.text = "这次建议 " + chosen.label + "。时长和截止要求不变。";
+                        alternatives.clear();
+                      } else if (!alternatives.isEmpty()) {
+                        reply.text =
+                            explainOptions(reply.text, tasks, alternatives.get(0), cancel, slot);
+                      } else if (replan && planned != null && !previous.isEmpty()) {
+                        reply.text = "按现在的时长和截止要求，我没找到更合适的第二个时段。可以改短一点，或告诉我哪天也方便。";
+                      } else if (planned == null && replan) {
+                        reply.text = "目前没有可替换的空档。可以告诉我“缩短到30分钟”或“改到明天上午九点”，也可以指定要取消的日程。";
                       }
                     }
                   }
-                  retryable = !declined;
-                  retryLocalOnly = localOnly || retryPlan;
-                  retryCancellation = cancel;
-                } else {
-                  memory.pending = snapshot.pending;
-                  memory.selectedFrom = snapshot.selectedFrom;
-                  memory.selectedUntil = snapshot.selectedUntil;
-                  memory.assumptions = result.assumptions;
-                  memory.conflict =
-                      result.schedule
-                          && proposed == null
-                          && !memory.pending.isEmpty()
-                          && Secretary.missing(memory.pending).isEmpty();
-                  if (proposed == null) options.addAll(alternatives);
-                  if (!privateReply
-                      || memory.messages.isEmpty()
-                      || !result.text.equals(memory.messages.get(memory.messages.size() - 1).text))
-                    message(result.text, privateReply);
-                  batch = proposed;
-                  review.clear();
-                  reviewError = "";
-                  if (batch != null)
-                    for (Event e : batch.entries()) review.add(new ScheduleForm.Draft(e));
-                  if (batch != null && !review.isEmpty()) {
-                    Set<String> notes = new LinkedHashSet<>(result.assumptions);
-                    if (review.stream().noneMatch(d -> d.original.origin.projectTask))
-                      notes.addAll(batch.notes);
-                    if (!notes.isEmpty()) message(String.join("\n", notes), true);
-                  }
                 }
-                persist();
-                emit();
-              });
-        });
+              } catch (Exception ex) {
+                cancelled = ex instanceof UploadReview.Cancelled;
+                failure =
+                    image != null
+                            && ex instanceof Network.HttpFailure
+                            && (((Network.HttpFailure) ex).status == 400
+                                || ((Network.HttpFailure) ex).status == 415
+                                || ((Network.HttpFailure) ex).status == 422)
+                        ? "当前模型没有接受图片。请换用支持图片的模型后重试，或输入图片中的文字。"
+                        : AssistantErrors.describe(ex, stage);
+              }
+              final Secretary.Reply result = reply;
+              final Secretary.Batch proposed = planned;
+              final State loaded = fresh;
+              final boolean declined = cancelled;
+              final boolean privateReply = localReply;
+              final String error = failure;
+              final boolean retryPlan = reply != null && !snapshot.pending.isEmpty();
+              main.post(
+                  () -> {
+                    if (ticket != generation) return;
+                    planning = null;
+                    busy = false;
+                    status = "";
+                    if (loaded != null) state = loaded;
+                    if (result != null) retryImage = null;
+                    if (error != null) {
+                      if (result != null) {
+                        memory.pending = snapshot.pending;
+                        memory.assumptions = result.assumptions;
+                        memory.selectedFrom = snapshot.selectedFrom;
+                        memory.selectedUntil = snapshot.selectedUntil;
+                        if (!privateReply) message(result.text, false);
+                      }
+                      if (memory.messages.isEmpty()
+                          || !error.equals(memory.messages.get(memory.messages.size() - 1).text))
+                        message(error, true);
+                      if (declined) {
+                        memory.document = null;
+                        retryImage = null;
+                        for (int i = memory.messages.size() - 1; i >= 0; i--) {
+                          Secretary.Message m = memory.messages.get(i);
+                          if ("user".equals(m.role)) {
+                            m.localOnly = true;
+                            break;
+                          }
+                        }
+                      }
+                      retryable = !declined;
+                      retryLocalOnly = localOnly || retryPlan;
+                      retryCancellation = cancel;
+                    } else {
+                      memory.pending = snapshot.pending;
+                      memory.selectedFrom = snapshot.selectedFrom;
+                      memory.selectedUntil = snapshot.selectedUntil;
+                      memory.assumptions = result.assumptions;
+                      memory.conflict =
+                          result.schedule
+                              && proposed == null
+                              && !memory.pending.isEmpty()
+                              && Secretary.missing(memory.pending).isEmpty();
+                      if (proposed == null) options.addAll(alternatives);
+                      if (!privateReply
+                          || memory.messages.isEmpty()
+                          || !result.text.equals(
+                              memory.messages.get(memory.messages.size() - 1).text))
+                        message(result.text, privateReply);
+                      batch = proposed;
+                      review.clear();
+                      reviewError = "";
+                      if (batch != null)
+                        for (Event e : batch.entries()) review.add(new ScheduleForm.Draft(e));
+                      if (batch != null && !review.isEmpty()) {
+                        Set<String> notes = new LinkedHashSet<>(result.assumptions);
+                        if (review.stream().noneMatch(d -> d.original.origin.projectTask))
+                          notes.addAll(batch.notes);
+                        if (!notes.isEmpty()) message(String.join("\n", notes), true);
+                      }
+                    }
+                    persist();
+                    emit();
+                  });
+            });
+    emit();
   }
 
   void commit() {

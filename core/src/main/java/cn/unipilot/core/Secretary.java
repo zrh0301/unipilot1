@@ -11,10 +11,12 @@ public final class Secretary {
 
   public static final class Message {
     public String role, text;
+    public long at;
     public boolean localOnly;
     public boolean contextBoundary;
 
     public Message(String role, String text, boolean localOnly) {
+      at = Time.now();
       this.role = role;
       this.text = text;
       this.localOnly = localOnly;
