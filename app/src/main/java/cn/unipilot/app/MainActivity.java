@@ -643,6 +643,12 @@ public class MainActivity extends Activity {
             option.label, () -> controller.useOption(option), option == controller.options.get(0));
       button(ui.chatMessages, "重新规划", controller::regenerate, false);
     }
+    Dialogue.Question question = controller.question();
+    if (question != null && controller.picture == null) {
+      LinearLayout replies = actionRow(ui.chatMessages);
+      for (String label : question.options)
+        action(replies, label, () -> controller.send(label), false);
+    }
     Event check = controller.checkIn();
     boolean newCheck = check != null && !CheckIns.key(check).equals(displayedCheck);
     displayedCheck = check == null ? "" : CheckIns.key(check);

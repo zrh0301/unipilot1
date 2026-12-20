@@ -399,6 +399,15 @@ final class SecretaryController {
       localMessage(profile.describe());
       return true;
     }
+    if (text.matches("(?:以后)?(?:说话|回答|回复)(?:请)?(?:简洁|简短|温和|温柔|自然)(?:点|一点|些)?")) {
+      turn.localOnly = true;
+      SecretaryProfile updated = json.fromJson(json.toJson(profile), SecretaryProfile.class);
+      updated.tone = text.matches(".*(简洁|简短).*") ? 1 : text.contains("自然") ? 0 : 2;
+      saveProfile(
+          updated,
+          updated.tone == 1 ? "好，之后我说重点。" : updated.tone == 2 ? "好，我会说得更温和些。" : "好，之后我们自然聊。");
+      return true;
+    }
     boolean forget = text.matches("(?:请)?(?:忘掉|忘记|删除偏好).+");
     if (!forget && !text.matches("(?:请|帮我)?(?:记住|记一下|以后默认|以后每天|以后.+(?:排在|放在|安排在)).*")) return false;
     turn.localOnly = true;
@@ -418,6 +427,17 @@ final class SecretaryController {
     return true;
   }
 
+  Dialogue.Question question() {
+    if (busy
+        || loading
+        || batch != null
+        || memory.followUp != null
+        || !changes.choices.isEmpty()
+        || !cancellationChoices.isEmpty()
+        || retryable) return null;
+    return Dialogue.next(memory.pending, Time.now());
+  }
+
   void send(String text) {
     String value = text.trim();
     if (picture != null && value.isEmpty()) value = "请读图，帮我提取需要安排的事项。有不明确的时间先问我。";
@@ -434,6 +454,24 @@ final class SecretaryController {
     memory.messages.add(turn);
     memory.input = "";
     if (retryImage == null && personalCommand(value, turn)) return;
+    if (retryImage == null) {
+      String quick = Dialogue.local(value, state, profile, Time.now());
+      if (quick != null) {
+        turn.localOnly = true;
+        localMessage(quick);
+        return;
+      }
+      Dialogue.Question question = question();
+      if (question != null && question.answer(value)) {
+        turn.localOnly = true;
+        String next = Secretary.missing(memory.pending);
+        if (next.isEmpty()) {
+          persist();
+          request(true);
+        } else localMessage(next);
+        return;
+      }
+    }
     if (retryImage == null
         && value.matches(
             "(早安|早上好|今日简报|今日日程|今天|明天|今天有什么安排|明天有什么安排|今天的安排|明天的安排|今天还有什么安排|看看今天的日程|今天有啥安排)[？?。！!]*")
@@ -753,6 +791,7 @@ final class SecretaryController {
     int ticket = ++generation;
     final byte[] image = localOnly ? null : retryImage;
     Secretary.Memory snapshot = json.fromJson(json.toJson(memory), Secretary.Memory.class);
+    snapshot.tone = profile.tone;
     batch = null;
     options.clear();
     cancellationChoices.clear();

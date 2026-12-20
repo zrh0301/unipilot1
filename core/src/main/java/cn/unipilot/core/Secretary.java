@@ -24,6 +24,7 @@ public final class Secretary {
   }
 
   public static final class Memory {
+    public transient int tone;
     public List<Message> messages = new ArrayList<>();
     public List<Item> pending = new ArrayList<>();
     public Document document;

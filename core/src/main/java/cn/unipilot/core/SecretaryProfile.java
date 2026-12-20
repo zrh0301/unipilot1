@@ -7,6 +7,7 @@ import java.util.regex.*;
 
 /** User-authored preferences. Never attach this object or its notes to a model request. */
 public final class SecretaryProfile {
+  public int tone;
   public int first = 480, last = 1320, lead = Model.DEFAULT_LEAD;
   public Map<String, String> topics = new LinkedHashMap<>();
   public List<String> notes = new ArrayList<>();

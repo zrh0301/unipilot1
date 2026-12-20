@@ -35,6 +35,13 @@ final class ProfileDialog {
     box.setPadding(a.dp(22), a.dp(8), a.dp(22), a.dp(12));
     scroll.addView(box);
     a.text(box, "只在本机加密保存，清空聊天后仍保留。指定时间优先，偏好用于安排新草稿。", 14, a.ink, false);
+    a.text(box, "说话方式", 14, a.green, true);
+    Spinner tone = new Spinner(a);
+    tone.setAdapter(
+        new ArrayAdapter<>(
+            a, android.R.layout.simple_spinner_dropdown_item, new String[] {"自然", "简洁", "温和"}));
+    tone.setSelection(p.tone);
+    box.addView(tone, -1, a.dp(48));
     EditText start = field(a, box, "灵活安排从", SecretaryProfile.clock(p.first), false);
     EditText end = field(a, box, "到", SecretaryProfile.clock(p.last), false);
     EditText lead = field(a, box, "默认提前提醒（分钟）", Integer.toString(p.lead), false);
@@ -55,6 +62,7 @@ final class ProfileDialog {
         .setOnClickListener(
             v -> {
               SecretaryProfile defaults = new SecretaryProfile();
+              tone.setSelection(0);
               start.setText(SecretaryProfile.clock(defaults.first));
               end.setText(SecretaryProfile.clock(defaults.last));
               lead.setText(String.format(java.util.Locale.ROOT, "%d", defaults.lead));
@@ -70,6 +78,7 @@ final class ProfileDialog {
                         end.getText().toString(),
                         lead.getText().toString().trim(),
                         lines.getText().toString());
+                updated.tone = tone.getSelectedItemPosition();
                 controller.saveProfile(updated, "");
                 d.dismiss();
               } catch (IllegalArgumentException ex) {
