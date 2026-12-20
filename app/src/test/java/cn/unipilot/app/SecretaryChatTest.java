@@ -845,4 +845,131 @@ public class SecretaryChatTest {
       assertEquals(day + " 19:00", field(editor, ScheduleForm.START).getText().toString());
     }
   }
+
+  private void readingSlot(boolean duplicate) throws Exception {
+    background(
+        () -> {
+          State s = repo.load();
+          s.events.add(new Event("old", "提醒自测", "本机", at(16, 18), at(16, 21), 0, 1));
+          if (duplicate)
+            s.events.add(new Event("other", "提醒自测", "本机", at(20, 0), at(20, 10), 0, 1));
+          repo.save(s, s.revision, false);
+          Secretary.Memory m = new Secretary.Memory();
+          m.selectedFrom = at(16, 31);
+          m.selectedUntil = at(18, 0);
+          new Settings(RuntimeEnvironment.getApplication())
+              .set("secretary-memory-v1", new Gson().toJson(m));
+          return null;
+        });
+  }
+
+  @Test
+  public void offlineReadingAndPriorityChangeNeedOneExplicitConfirmation() throws Exception {
+    readingSlot(false);
+    new Settings(RuntimeEnvironment.getApplication()).set("modelConfig", "");
+    try (var screen = Robolectric.buildActivity(MainActivity.class).setup()) {
+      MainActivity a = screen.get();
+      ready(a);
+      View root = a.findViewById(android.R.id.content);
+      send(a, "16：30开始读论文，大概1个小时");
+      until("应给出邻近可用时间", () -> contains(root, "16:31–17:31") && button(root, "重新规划") != null);
+      send(a, "优先读论文，删除提醒自测");
+      until("应显示取消与新增预览", () -> button(root, "确认取消并保存新安排") != null);
+      assertEquals(day + " 16:30", field(root, ScheduleForm.START).getText().toString());
+      send(a, "好的");
+      assertTrue(contains(root, "请在卡片上核对"));
+      assertTrue(background(repo::load).event("old").active());
+      button(root, "确认取消并保存新安排").performClick();
+      until("应同时保存两项变更", () -> contains(root, "新安排已保存"));
+      State saved = background(repo::load);
+      assertTrue(saved.event("old").cancelled);
+      assertEquals(2, saved.events.size());
+      assertEquals("读论文", saved.events.get(1).title);
+      assertEquals(at(16, 30), saved.events.get(1).start);
+      assertEquals(at(17, 30), saved.events.get(1).end);
+      assertTrue(ModelTransport.requests.isEmpty());
+    }
+  }
+
+  @Test
+  public void replanSelectsFreshAlternativesInsteadOfRetryingTheSameModelRequest()
+      throws Exception {
+    readingSlot(false);
+    ModelTransport.replies.add(
+        "{\"intent\":\"schedule\",\"reply\":\"先看安排\",\"tasks\":[{\"title\":\"读论文\",\"minutes\":60,\"start\":\""
+            + day
+            + " 16:30\"}]}");
+    try (var screen = Robolectric.buildActivity(MainActivity.class).setup()) {
+      MainActivity a = screen.get();
+      ready(a);
+      View root = a.findViewById(android.R.id.content);
+      send(a, "16:30开始读论文，大概1个小时");
+      until("应显示备选时间", () -> contains(root, "16:31–17:31") && button(root, "重新规划") != null);
+      button(root, "重新规划").performClick();
+      until("应能选择备选方案", () -> button(root, "就这样安排") != null);
+      assertEquals(day + " 16:31", field(root, ScheduleForm.START).getText().toString());
+      button(root, "重新规划").performClick();
+      until("应换个时间", () -> button(root, "就这样安排") != null);
+      assertEquals(day + " 17:00", field(root, ScheduleForm.START).getText().toString());
+      assertTrue(contains(root, "17:00–18:00"));
+      field(root, ScheduleForm.LOCATION).setText("自习室");
+      send(a, "缩短到45分钟");
+      until("应保留更改的地点与开始时间", () -> button(root, "就这样安排") != null);
+      assertEquals("自习室", field(root, ScheduleForm.LOCATION).getText().toString());
+      assertEquals(day + " 17:45", field(root, ScheduleForm.END).getText().toString());
+      send(a, "改到晚上七点");
+      until("明确改口应释放过时的空档", () -> button(root, "就这样安排") != null);
+      assertEquals(day + " 19:00", field(root, ScheduleForm.START).getText().toString());
+      assertEquals(day + " 19:45", field(root, ScheduleForm.END).getText().toString());
+      assertEquals("自习室", field(root, ScheduleForm.LOCATION).getText().toString());
+      assertTrue(background(repo::load).event("old").active());
+      assertEquals(1, ModelTransport.requests.size());
+      assertFalse(ModelTransport.requests.toString().contains("提醒自测"));
+    }
+  }
+
+  @Test
+  public void duplicateNamesNeedDisambiguationAndCanBeKept() throws Exception {
+    readingSlot(true);
+    try (var screen = Robolectric.buildActivity(MainActivity.class).setup()) {
+      MainActivity a = screen.get();
+      ready(a);
+      View root = a.findViewById(android.R.id.content);
+      send(a, "删除提醒自测");
+      assertTrue(contains(root, "你想取消哪一次"));
+      assertNull(button(root, "确认取消这项日程"));
+      button(root, "提醒自测 · " + day + " 20:00–20:10 · 本机").performClick();
+      until("应先显示取消预览", () -> button(root, "确认取消这项日程") != null);
+      button(root, "保留原日程").performClick();
+      assertTrue(background(repo::load).event("other").active());
+      assertTrue(background(repo::load).event("old").active());
+      assertTrue(ModelTransport.requests.isEmpty());
+    }
+  }
+
+  @Test
+  public void acceptingSuggestedTimeOpensDraftAndRepeatedReplansDoNotCycle() throws Exception {
+    readingSlot(false);
+    new Settings(RuntimeEnvironment.getApplication()).set("modelConfig", "");
+    try (var screen = Robolectric.buildActivity(MainActivity.class).setup()) {
+      MainActivity a = screen.get();
+      ready(a);
+      View root = a.findViewById(android.R.id.content);
+      send(a, "16:30 开始读论文，1小时");
+      until("应解释一分钟的偏差", () -> contains(root, "推迟 1 分钟") && button(root, "重新规划") != null);
+      send(a, "可以");
+      until("应打开推荐方案的确认卡", () -> button(root, "就这样安排") != null);
+      assertEquals(day + " 16:31", field(root, ScheduleForm.START).getText().toString());
+      Set<String> starts = new HashSet<>();
+      for (int i = 0; i < 3; i++) {
+        assertTrue(starts.add(field(root, ScheduleForm.START).getText().toString()));
+        if (i < 2) {
+          button(root, "重新规划").performClick();
+          until("应显示下一个不同的时间", () -> button(root, "就这样安排") != null);
+        }
+      }
+      assertEquals(1, background(repo::load).events.size());
+      assertTrue(ModelTransport.requests.isEmpty());
+    }
+  }
 }

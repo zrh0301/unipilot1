@@ -13,8 +13,11 @@ import com.google.gson.*;
 import java.io.*;
 import java.lang.ref.WeakReference;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.regex.*;
 
 /** Final check on a private copy. Background, cancellation and timeout all fail closed. */
 final class UploadReview {
@@ -57,6 +60,13 @@ final class UploadReview {
     public void onActivitySaveInstanceState(Activity a, Bundle b) {}
   }
 
+  // History can be replayed on every turn. Remember only fingerprints of reviewed, masked
+  // segments in this process, scoped to the destination. New messages always get a fresh check.
+  private static final Set<String> reviewed = Collections.synchronizedSet(new LinkedHashSet<>());
+  private static final Pattern MASK = Pattern.compile("【(?:口令|链接|号码|账号|邮箱|证件|住址|姓名|隐藏)】");
+  private final List<JsonObject> flagged = new ArrayList<>();
+  private final Set<String> fingerprints = new HashSet<>();
+  private boolean manual;
   private final JsonObject data;
   private final List<JsonObject> texts = new ArrayList<>();
   private JsonObject image;
@@ -111,7 +121,11 @@ final class UploadReview {
     Activity host = current.get();
     if (host == null || Looper.myLooper() == Looper.getMainLooper()) throw new Cancelled();
     UploadReview review = new UploadReview(body);
-    review.hide(new Settings(host).get(PrivateTerms.KEY));
+    String terms = new Settings(host).get(PrivateTerms.KEY);
+    review.findRisks(endpoint, terms);
+    review.hide(terms);
+    if (current.get() != host) throw new Cancelled();
+    if (review.image == null && review.flagged.isEmpty()) return review.data;
     host.runOnUiThread(() -> review.show(host, URI.create(endpoint).getHost()));
     try {
       if (!review.finished.await(3, TimeUnit.MINUTES) || !review.accepted) throw new Cancelled();
@@ -129,7 +143,49 @@ final class UploadReview {
           "url",
           "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP));
     }
+    if (!review.manual) {
+      synchronized (reviewed) {
+        if (reviewed.size() + review.fingerprints.size() > 120) reviewed.clear();
+        reviewed.addAll(review.fingerprints);
+      }
+    }
     return review.data;
+  }
+
+  static void forgetHistory() {
+    reviewed.clear();
+  }
+
+  private static String role(JsonObject part) {
+    return part.has("role") ? part.get("role").getAsString() : "user";
+  }
+
+  private static String excerpt(JsonObject part) {
+    String s = part.get(key(part)).getAsString();
+    if (!role(part).equals("system")) return s;
+    // Only the pending data is user-generated. Never display instructions or examples.
+    int from = s.indexOf(SecretaryCloud.PENDING);
+    if (from < 0) return "";
+    from += SecretaryCloud.PENDING.length();
+    int until = s.lastIndexOf(SecretaryCloud.SLOT);
+    return until > from ? s.substring(from, until) : s.substring(from);
+  }
+
+  private void findRisks(String endpoint, String terms) throws Exception {
+    MessageDigest digest = MessageDigest.getInstance("SHA-256");
+    for (int i = texts.size() - 1; i >= 0; i--) {
+      JsonObject part = texts.get(i);
+      String value = PrivateTerms.hide(excerpt(part), terms);
+      if (!MASK.matcher(value).find()) continue;
+      byte[] id =
+          digest.digest(
+              (endpoint + "\n" + data.get("model") + "\n" + role(part) + "\n" + value)
+                  .getBytes(StandardCharsets.UTF_8));
+      String key = Base64.encodeToString(id, Base64.NO_WRAP);
+      if (i != texts.size() - 1 && reviewed.contains(key)) continue;
+      flagged.add(part);
+      fingerprints.add(key);
+    }
   }
 
   private void hide(String terms) {
@@ -142,13 +198,23 @@ final class UploadReview {
 
   private String preview() {
     StringBuilder out = new StringBuilder();
-    for (int i = texts.size() - 1; i >= 0; i--) {
-      JsonObject part = texts.get(i);
-      String role = part.has("role") ? part.get("role").getAsString() : "user";
-      out.append(role.equals("user") ? "我的消息" : role.equals("assistant") ? "助理回复" : "提示词与待处理事项")
-          .append("\n")
-          .append(part.get(key(part)).getAsString())
-          .append("\n\n");
+    for (JsonObject part : flagged) {
+      String value = excerpt(part);
+      if (role(part).equals("system")) {
+        out.append("待安排事项中的隐私信息已遮盖。\n");
+        continue;
+      }
+      out.append(role(part).equals("assistant") ? "历史回复" : "消息或附件").append("\n");
+      Matcher matches = MASK.matcher(value);
+      int shown = 0;
+      while (matches.find(shown)) {
+        int begin = Math.max(shown, matches.start() - 36);
+        shown = Math.min(value.length(), matches.end() + 36);
+        if (begin > 0) out.append("…");
+        out.append(value, begin, shown);
+        if (shown < value.length()) out.append("…");
+        out.append("\n");
+      }
     }
     return out.toString();
   }
@@ -199,6 +265,7 @@ final class UploadReview {
     box.addView(text);
     apply.setOnClickListener(
         v -> {
+          manual = true;
           hide(extra.getText().toString());
           if (cover != null) {
             checked.setChecked(false);

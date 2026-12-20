@@ -105,7 +105,8 @@ final class RecognitionDialog {
     AlertDialog dialog =
         new AlertDialog.Builder(a)
             .setTitle("核对识别文字")
-            .setMessage("仅在手机上识别并脱敏，请校对错字、日期和隐私。放入输入框可继续编辑，作为资料会进入模型发送核对。两种方式都不附带原图或 PDF。")
+            .setMessage(
+                "仅在手机上识别并脱敏，请校对错字、日期和隐私。放入输入框可继续编辑，作为资料会将文字发给模型，命中隐私规则时会提示核对。两种方式都不附带原图或 PDF。")
             .setView(editor)
             .setNegativeButton("取消", null)
             .setNeutralButton("作为资料", null)

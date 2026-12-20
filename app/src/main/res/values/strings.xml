@@ -42,5 +42,5 @@
  <string name="attach_ocr">图片/PDF 识别</string>
  <string name="extract_image">只提取文字 · 不发图片</string>
  <string name="plan_trip">同行</string>
- <string name="upload_review">发送给 %1$s · %2$s\n已在本机遮盖常见个人信息，可能有遗漏。请核对本次消息、附件和历史（最新在前）。</string>
+ <string name="upload_review">发送给 %1$s · %2$s\n请核对图片或以下脱敏片段，可能有遗漏。</string>
 </resources>

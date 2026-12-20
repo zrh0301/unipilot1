@@ -2,10 +2,7 @@ package cn.unipilot.core;
 
 import java.util.regex.Pattern;
 
-/**
- * Offline, irreversible text masks. This is a heuristic, so the app also previews the final
- * payload.
- */
+/** Offline, heuristic text masks. The app asks for review when it detects a possible match. */
 public final class PrivacyFilter {
   private final Pattern pattern;
   private final String replacement;

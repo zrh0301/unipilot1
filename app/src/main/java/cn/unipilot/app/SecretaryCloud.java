@@ -5,6 +5,9 @@ import com.google.gson.*;
 import java.util.*;
 
 final class SecretaryCloud {
+  static final String PENDING = "已有待安排内容 ";
+  static final String SLOT = "。选中的空档 ";
+
   private SecretaryCloud() {}
 
   static JsonObject body(String model, Secretary.Memory memory, long now) {
@@ -20,6 +23,10 @@ final class SecretaryCloud {
         "content",
         "你是用户亲切、可靠的大学生私人秘书，和用户自然聊天，帮他把学习和生活的事情安排妥当。"
             + "用简洁中文回应，记住前文，用户补一句时合并已有信息，用户改口时修改相应任务，别反复让用户填表。"
+            + "以用户最后一次改口为准，保留未改的时长、截止和地点。改时间就替换旧时间，别重复新增同一件事。"
+            + "用户说换个时间或灵活安排时清空过时的 start，给出允许的范围，释放不再适用的选中空档。"
+            + "用户说优先某件事就先安排它。不要编造冲突或重复失败方案，空闲时间由手机核实。"
+            + "只有本人在手机上确认后才可取消或移动已保存事项，禁止声称已删除、改期或保存。"
             + "可以闲聊、回答问题，也可以一次理解多件事情。只返回 JSON 对象，禁止调用工具或声称已执行操作。"
             + "当前北京时间 "
             + time
@@ -43,9 +50,10 @@ final class SecretaryCloud {
             + " 是本次采用的简短默认假设数组。use_selected_time 默认 true，只有用户明确要换到其他日期或范围时才设 false。上一批确认保存时间 "
             + (memory.lastSavedAt > 0 ? Time.format(memory.lastSavedAt) : "尚未保存过")
             + "，此时间前已确认的历史任务不要重复加入。"
-            + "已有待安排内容 "
+            + (memory.conflict ? "上次草稿未通过手机日程检查。若用户要求调整，请依据最新要求改动冲突的时间，别重复原方案。只问尚不明确的条件。" : "")
+            + PENDING
             + PrivacyFilter.mask(new Gson().toJson(memory.pending))
-            + "。选中的空档 "
+            + SLOT
             + (memory.selectedUntil > memory.selectedFrom
                 ? Time.format(memory.selectedFrom) + " 至 " + Time.format(memory.selectedUntil)
                 : "无")

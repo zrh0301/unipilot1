@@ -318,6 +318,12 @@ public class MainActivity extends Activity {
     else preferences();
   }
 
+  private void optionButton(String label, Runnable click, boolean recommended) {
+    Button choice = button(ui.chatMessages, label, click, recommended);
+    choice.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
+    choice.setPadding(dp(12), dp(10), dp(12), dp(10));
+  }
+
   private void renderMessages() {
     ui.chatMessages.removeAllViews();
     List<Secretary.Message> messages = controller.memory.messages;
@@ -364,12 +370,27 @@ public class MainActivity extends Activity {
       boolean projects =
           controller.review.stream()
               .anyMatch(d -> d.original.origin != null && d.original.origin.projectTask);
-      text(
-          ui.chatMessages,
-          controller.batch.isRecovery() ? "确认补排" : projects ? "确认任务安排" : "确认日程 · 可手动修改",
-          19,
-          ink,
-          true);
+      Event cancellation = controller.batch.cancellation();
+      if (cancellation != null) {
+        LinearLayout removed = card(ui.chatMessages);
+        text(removed, "待取消 · " + cancellation.title, 18, Color.rgb(161, 65, 36), true);
+        text(
+            removed,
+            Time.format(cancellation.start)
+                + "–"
+                + Time.clock(cancellation.end)
+                + "\n确认后同时取消这一次的提醒。",
+            15,
+            ink,
+            false);
+      }
+      if (!controller.review.isEmpty())
+        text(
+            ui.chatMessages,
+            controller.batch.isRecovery() ? "确认补排" : projects ? "确认任务安排" : "确认日程 · 可手动修改",
+            19,
+            ink,
+            true);
       Set<String> shown = new HashSet<>();
       for (ScheduleForm.Draft draft : controller.review) {
         if (draft.original.origin != null && draft.original.origin.projectTask) {
@@ -392,14 +413,27 @@ public class MainActivity extends Activity {
         text(ui.chatMessages, controller.reviewError, 14, Color.rgb(170, 50, 40), false);
       button(
           ui.chatMessages,
-          "就这样安排",
-          () -> {
-            controller.commit();
-          },
+          cancellation == null ? "就这样安排" : controller.review.isEmpty() ? "确认取消这项日程" : "确认取消并保存新安排",
+          controller::commit,
           true);
-      button(ui.chatMessages, "重新规划", controller::regenerate, false);
+      if (cancellation != null) button(ui.chatMessages, "保留原日程", controller::keepCalendar, false);
+      if (!controller.review.isEmpty())
+        button(ui.chatMessages, "重新规划", controller::regenerate, false);
       if (controller.batch.isRecovery())
         button(ui.chatMessages, "取消补排", controller::cancelRecovery, false);
+    } else if (!controller.busy && !controller.cancellationChoices.isEmpty()) {
+      for (Event e : controller.cancellationChoices) {
+        optionButton(
+            e.title
+                + " · "
+                + Time.format(e.start)
+                + "–"
+                + Time.clock(e.end)
+                + (e.location == null || e.location.isEmpty() ? "" : " · " + e.location),
+            () -> controller.cancelAndPlan(e),
+            false);
+      }
+      button(ui.chatMessages, "保留原日程", controller::keepCalendar, false);
     } else if (!controller.busy && controller.memory.followUp != null) {
       if (controller.memory.followUp.minutes > 0)
         button(ui.chatMessages, "重新规划", controller::regenerate, false);
@@ -407,6 +441,9 @@ public class MainActivity extends Activity {
     } else if (!controller.busy
         && !controller.memory.pending.isEmpty()
         && Secretary.missing(controller.memory.pending).isEmpty()) {
+      for (Replanning.Option option : controller.options)
+        optionButton(
+            option.label, () -> controller.useOption(option), option == controller.options.get(0));
       button(ui.chatMessages, "重新规划", controller::regenerate, false);
     }
     if (controller.retryable && !controller.busy)
@@ -906,7 +943,7 @@ public class MainActivity extends Activity {
     panel.removeAllViews();
     LinearLayout model = card(panel);
     text(model, "助理与模型", 18, ink, true);
-    text(model, "每次外发前在手机上脱敏并核对，图片会自动遮盖命中的敏感文字行。请手动补涂人脸、二维码和遗漏的文字。", 14, green, false);
+    text(model, "每次外发前在手机上脱敏。仅在发现可能的隐私信息或发送图片时请你核对。请手动补涂人脸、二维码和遗漏的文字。", 14, green, false);
     button(
         model,
         "模型设置",
@@ -964,7 +1001,11 @@ public class MainActivity extends Activity {
     LinearLayout box = column();
     text(box, "日程、日志和对话在本机加密保存。分日规划在本机计算。", 15, ink, false);
     text(
-        box, "任务文件在本机提取文字，每次确认外发后才会交给模型，补充期间会继续使用附件。确认任务或清空对话后不再携带附件。日程空档在本机核对。", 14, green, false);
+        box,
+        "任务文件在本机提取文字并脱敏，未命中隐私规则时会直接交给模型，补充期间会继续使用附件。确认任务或清空对话后不再携带附件。日程空档在本机核对。",
+        14,
+        green,
+        false);
     if (BuildConfig.DEMO) text(box, "演示包包含预置模型凭据，仅供个人演示。", 13, green, false);
     text(
         box,

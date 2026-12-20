@@ -17,10 +17,14 @@ final class SecretaryController {
   Secretary.Memory memory = new Secretary.Memory();
   State state = new State();
   Secretary.Batch batch;
+  final List<Replanning.Option> options = new ArrayList<>();
+  final List<Event> cancellationChoices = new ArrayList<>();
   List<ScheduleForm.Draft> review = new ArrayList<>();
   String reviewError = "";
   boolean loading = true, busy, retryable;
   private boolean retryLocalOnly;
+  private Event retryCancellation;
+  private final Set<Long> skippedStarts = new HashSet<>();
   String status = "";
   Runnable listener;
   private int generation;
@@ -114,11 +118,14 @@ final class SecretaryController {
   void select(Window slot) {
     if (busy || loading) return;
     batch = null;
+    options.clear();
+    cancellationChoices.clear();
     retryImage = null;
     retryable = false;
     review.clear();
     reviewError = "";
     memory.pending.clear();
+    memory.conflict = false;
     memory.followUp = null;
     memory.document = null;
     memory.assumptions.clear();
@@ -141,6 +148,8 @@ final class SecretaryController {
     if (busy) return;
     memory.selectedFrom = memory.selectedUntil = 0;
     batch = null;
+    options.clear();
+    cancellationChoices.clear();
     review.clear();
     reviewError = "";
     persist();
@@ -202,6 +211,7 @@ final class SecretaryController {
       return;
     }
     memory.document = new Secretary.Document(name, content);
+    memory.conflict = false;
     memory.followUp = null;
     retryImage = null;
     memory.selectedFrom = memory.selectedUntil = 0;
@@ -225,6 +235,8 @@ final class SecretaryController {
   private void handleProgress(StudyFollowUp progress) {
     retryable = false;
     batch = null;
+    options.clear();
+    cancellationChoices.clear();
     review.clear();
     reviewError = "";
     memory.selectedFrom = memory.selectedUntil = 0;
@@ -288,9 +300,19 @@ final class SecretaryController {
         new Secretary.Message("user", retryImage == null ? value : "[图片] " + value, false);
     memory.messages.add(turn);
     memory.input = "";
-    if (batch != null
+    if ((batch != null || !options.isEmpty())
         && retryImage == null
         && value.matches("^(好|好的|可以|行|确认|确认安排|就这样|就这样安排|按这个安排|保存|保存日程)[吧啊呀。！!\\s]*$")) {
+      if (batch == null) {
+        turn.localOnly = true;
+        useOption(options.get(0));
+        return;
+      }
+      if (batch.cancellation() != null) {
+        turn.localOnly = true;
+        localMessage("这次会取消已有日程，请在卡片上核对后点确认。");
+        return;
+      }
       turn.localOnly = batch.isRecovery();
       commit();
       return;
@@ -300,6 +322,57 @@ final class SecretaryController {
         turn.localOnly = true;
         cancelRecovery();
         return;
+      }
+      if (memory.followUp == null) {
+        if (!options.isEmpty() && value.matches("(?:选|就选)?第[一二三123]个[吧。！!]*")) {
+          turn.localOnly = true;
+          int choice =
+              ChineseTime.number(value.substring(value.indexOf("第") + 1, value.indexOf("个")));
+          if (choice <= options.size()) useOption(options.get(choice - 1));
+          else localMessage("目前只有" + options.size() + "个备选时间，请点选一个。");
+          return;
+        }
+        if (memory.pending.size() == 1 && !memory.pending.get(0).longTerm) {
+          Secretary.Item task = memory.pending.get(0);
+          long start = review.size() == 1 ? review.get(0).original.start : 0;
+          Secretary.Item revised = Replanning.adjust(task, value, Time.now(), start);
+          if (revised != null) {
+            turn.localOnly = true;
+            if (!captureDraft()) return;
+            if (review.size() == 1)
+              revised = Replanning.adjust(task, value, Time.now(), Time.parse(task.start));
+            memory.pending.set(0, revised);
+            if (task.minutes != revised.minutes) memory.assumptions.clear();
+            if (!revised.start.isEmpty() && selected() != null) {
+              long t = Time.parse(revised.start);
+              if (t - revised.travel < memory.selectedFrom
+                  || t + revised.minutes > memory.selectedUntil)
+                memory.selectedFrom = memory.selectedUntil = 0;
+            }
+            request(true, false, batch == null ? null : batch.cancellation());
+            return;
+          }
+        }
+        String title = Replanning.cancelTitle(value);
+        if (!title.isEmpty()) {
+          turn.localOnly = true;
+          if (captureDraft()) proposeCancellation(title, value);
+          return;
+        }
+        if (batch != null
+            && batch.cancellation() != null
+            && value.matches("(取消|算了|保留原日程|别删了|不删了)[。！!]*")) {
+          turn.localOnly = true;
+          keepCalendar();
+          return;
+        }
+        if (!memory.pending.isEmpty()
+            && value.matches(
+                "(?:请|帮我|再)?(?:重新规划|重排|重新安排|换个时间|换一个时间|换一个|换个方案|换个时段|改个时间)(?:吧|一下)?[。！!]*")) {
+          turn.localOnly = true;
+          regenerate();
+          return;
+        }
       }
       StudyFollowUp progress = StudyFollowUp.respond(state, memory.followUp, value, Time.now());
       if (progress != null) {
@@ -317,6 +390,8 @@ final class SecretaryController {
     if (busy) return;
     memory.followUp = null;
     batch = null;
+    options.clear();
+    cancellationChoices.clear();
     review.clear();
     reviewError = "";
     message("已取消补排，原计划保留。", true);
@@ -324,20 +399,169 @@ final class SecretaryController {
     emit();
   }
 
+  private void localMessage(String text) {
+    message(text, true);
+    persist();
+    emit();
+  }
+
+  void keepCalendar() {
+    if (busy) return;
+    batch = null;
+    options.clear();
+    cancellationChoices.clear();
+    review.clear();
+    reviewError = "";
+    localMessage("好，我保留原日程。");
+  }
+
+  // A visible editable draft takes precedence over the model's older proposal.
+  private boolean captureDraft() {
+    if (review.size() != 1 || memory.pending.size() != 1 || memory.pending.get(0).longTerm)
+      return true;
+    try {
+      Event e = review.get(0).read();
+      if (e.origin.lead == 0) throw new IllegalArgumentException("重新规划需至少提前 1 分钟提醒，保存前可再改为 0。");
+      Secretary.Item task = memory.pending.get(0);
+      task.title = e.title;
+      task.place = e.location;
+      task.lead = e.origin.lead;
+      task.minutes = (int) (e.end - e.start);
+      task.date = Time.format(e.start).substring(0, 10);
+      task.start = Time.format(e.start);
+      task.deadline = e.origin.deadline == 0 ? "" : Time.format(e.origin.deadline);
+      return true;
+    } catch (IllegalArgumentException ex) {
+      reviewError = ex.getMessage();
+      emit();
+      return false;
+    }
+  }
+
+  private static String activityName(String title) {
+    return title.replaceAll("\\s+", "").replace("阅读", "读");
+  }
+
+  private void proposeCancellation(String title, String value) {
+    retryable = false;
+    batch = null;
+    review.clear();
+    options.clear();
+    cancellationChoices.clear();
+    // Only a direct user command can pick an event. Do not let a model or attachment name one.
+    if (value.startsWith("优先") || value.startsWith("先")) {
+      String first = value.split("[，,。]", 2)[0].replaceFirst("^(优先|先)", "").trim();
+      Secretary.Item priority = null;
+      for (Secretary.Item item : memory.pending) {
+        if (activityName(first).equals(activityName(item.title))) {
+          if (priority != null) {
+            priority = null;
+            break;
+          }
+          priority = item;
+        }
+      }
+      if (priority == null) {
+        localMessage("我还不确定要优先安排哪一项，原日程已保留。请告诉我事项和时长。");
+        return;
+      }
+      memory.pending.remove(priority);
+      memory.pending.add(0, priority);
+    }
+    for (Event e : state.events)
+      if (e.active() && e.end > Time.now() && e.title.replaceAll("\\s+", "").equals(title))
+        cancellationChoices.add(e.copy());
+    if (cancellationChoices.isEmpty()) {
+      List<Secretary.Item> draft = new ArrayList<>();
+      for (Secretary.Item item : memory.pending)
+        if (item.title.replaceAll("\\s+", "").equals(title)) draft.add(item);
+      if (draft.size() == 1) {
+        memory.pending.remove(draft.get(0));
+        if (!memory.pending.isEmpty()) request(true);
+        else {
+          message("已移除还没保存的草稿，原日程没有变化。", true).contextBoundary = true;
+          memory.document = null;
+          persist();
+          emit();
+        }
+      } else localMessage("没找到唯一可取消的「" + title + "」。原日程没有变化，请核对名称或到日程页选择。");
+    } else if (cancellationChoices.size() == 1) {
+      cancelAndPlan(cancellationChoices.get(0));
+    } else localMessage("有几项同名的「" + title + "」，你想取消哪一次？");
+  }
+
+  void cancelAndPlan(Event target) {
+    if (busy) return;
+    request(true, false, target);
+  }
+
+  void useOption(Replanning.Option option) {
+    if (busy || !options.contains(option)) return;
+    memory.pending = option.items;
+    if (option.release) memory.selectedFrom = memory.selectedUntil = 0;
+    request(true, false, option.batch.cancellation());
+  }
+
   void retry() {
-    if (!busy && !loading) request(retryLocalOnly);
+    if (!busy && !loading && retryable) request(retryLocalOnly, false, retryCancellation);
   }
 
   void regenerate() {
     if (busy || loading) return;
     if (memory.followUp != null) handleProgress(memory.followUp);
-    else request(true);
+    else if (!options.isEmpty()) useOption(options.get(0));
+    else if (!memory.pending.isEmpty() && captureDraft())
+      request(true, true, batch == null ? null : batch.cancellation());
+  }
+
+  private static String explainOptions(
+      String reason,
+      List<Secretary.Item> tasks,
+      Replanning.Option first,
+      Event cancel,
+      Window slot) {
+    if (cancel != null) return "即使取消「" + cancel.title + "」，原时间也排不下。可以换到以下时段，确认前不会改动日程。";
+    if (tasks.size() == 1 && !tasks.get(0).start.isEmpty() && !tasks.get(0).longTerm) {
+      Secretary.Item task = tasks.get(0);
+      long wanted = Time.parse(task.start), next = Time.parse(first.items.get(0).start);
+      long delta = next - wanted;
+      if (Math.abs(delta) <= 15 && delta != 0)
+        return "保留原日程，"
+            + (delta > 0 ? "推迟 " : "提前 ")
+            + Math.abs(delta)
+            + " 分钟就能排下。建议 "
+            + Time.clock(next)
+            + "–"
+            + Time.clock(next + task.minutes)
+            + " "
+            + task.title
+            + "，可以吗？";
+      if (delta == 1440) return "今天没有合适的空档，明天同一时间可以。要改到明天吗？";
+    }
+    if (reason.contains("放不进选中的空档") && slot != null)
+      reason = "你选的空档是 " + Time.clock(slot.start) + "–" + Time.clock(slot.end) + "。";
+    else reason = reason.replace("，请改时间或使用灵活安排", "。");
+    return reason + "\n我找到了其他可用时间，选一个看看？";
   }
 
   private void request(boolean localOnly) {
+    request(localOnly, false, null);
+  }
+
+  private void request(boolean localOnly, boolean replan, Event cancel) {
+    final List<Event> previous =
+        replan && batch != null ? batch.entries() : Collections.emptyList();
+    if (!replan) skippedStarts.clear();
+    if (previous.size() == 1 && memory.pending.size() == 1 && !memory.pending.get(0).longTerm) {
+      skippedStarts.add(previous.get(0).start);
+      if (!memory.pending.get(0).start.isEmpty())
+        skippedStarts.add(Time.parse(memory.pending.get(0).start));
+    }
+    Set<Long> skipped = new HashSet<>(skippedStarts);
     busy = true;
     retryable = false;
     retryLocalOnly = false;
+    retryCancellation = null;
     status =
         localOnly
             ? "重新核对空档"
@@ -346,6 +570,8 @@ final class SecretaryController {
     final byte[] image = localOnly ? null : retryImage;
     Secretary.Memory snapshot = json.fromJson(json.toJson(memory), Secretary.Memory.class);
     batch = null;
+    options.clear();
+    cancellationChoices.clear();
     review.clear();
     reviewError = "";
     emit();
@@ -356,23 +582,47 @@ final class SecretaryController {
           State fresh = null;
           String failure = null;
           AssistantErrors.Stage stage = AssistantErrors.Stage.CALENDAR;
-          boolean cancelled = false;
+          boolean cancelled = false, localReply = localOnly;
+          List<Replanning.Option> alternatives = new ArrayList<>();
           try {
             fresh = repo.load();
             if (localOnly) {
               reply = new Secretary.Reply();
-              reply.text = "我重新核对了现在的空档。";
+              reply.text = cancel != null ? "我把调整放在下面了。确认前，原日程和提醒都保留。" : "我核对了最新的空档。";
               reply.schedule = true;
               reply.items = snapshot.pending;
               reply.assumptions = snapshot.assumptions;
             } else {
               stage = AssistantErrors.Stage.MODEL;
-              reply = SecretaryCloud.ask(settings.model(), snapshot, Time.now(), image);
+              Settings.ModelConfig config = settings.model();
+              Secretary.Item simple = null;
+              if ((config.endpoint.trim().isEmpty()
+                      || config.key.trim().isEmpty()
+                      || config.model.trim().isEmpty())
+                  && image == null
+                  && snapshot.document == null
+                  && snapshot.pending.isEmpty()
+                  && !snapshot.messages.isEmpty()) {
+                simple =
+                    Replanning.simple(
+                        snapshot.messages.get(snapshot.messages.size() - 1).text,
+                        Time.now(),
+                        snapshot.selectedUntil > snapshot.selectedFrom
+                            ? new Window(snapshot.selectedFrom, snapshot.selectedUntil)
+                            : null);
+              }
+              if (simple != null) {
+                localReply = true;
+                reply = new Secretary.Reply();
+                reply.schedule = true;
+                reply.text = "我在手机上帮你排好了草稿。";
+                reply.items.add(simple);
+              } else reply = SecretaryCloud.ask(config, snapshot, Time.now(), image);
             }
             List<Secretary.Item> tasks = reply.items.isEmpty() ? snapshot.pending : reply.items;
             if (!reply.keepSelection) snapshot.selectedFrom = snapshot.selectedUntil = 0;
             snapshot.pending = tasks;
-            if (reply.schedule && !tasks.isEmpty()) {
+            if (reply.schedule && (!tasks.isEmpty() || cancel != null)) {
               String missing = Secretary.missing(tasks);
               if (!missing.isEmpty()) reply.text = missing;
               else {
@@ -391,14 +641,50 @@ final class SecretaryController {
                     weather.put(item.city, WeatherClient.query(city, false));
                   }
                 stage = AssistantErrors.Stage.PLANNING;
+                long now = Time.now();
+                Window slot =
+                    snapshot.selectedUntil > snapshot.selectedFrom
+                        ? new Window(snapshot.selectedFrom, snapshot.selectedUntil)
+                        : null;
+                if (cancel != null
+                    && slot != null
+                    && !tasks.isEmpty()
+                    && !tasks.get(0).start.isEmpty()
+                    && (Time.parse(tasks.get(0).start) - tasks.get(0).travel < slot.start
+                        || Time.parse(tasks.get(0).start) + tasks.get(0).minutes > slot.end)) {
+                  // The selected gap was calculated with the event that the user now wants removed.
+                  slot = null;
+                  snapshot.selectedFrom = snapshot.selectedUntil = 0;
+                }
                 try {
-                  Window slot =
-                      snapshot.selectedUntil > snapshot.selectedFrom
-                          ? new Window(snapshot.selectedFrom, snapshot.selectedUntil)
-                          : null;
-                  planned = Secretary.preview(fresh, tasks, slot, weather, Time.now());
+                  planned = Secretary.previewChange(fresh, cancel, tasks, slot, weather, now);
                 } catch (IllegalArgumentException ex) {
-                  reply.text = "我还没把它们写进日程。\n" + ex.getMessage();
+                  localReply = true;
+                  reply.text = ex.getMessage();
+                }
+                if (planned == null || replan && !previous.isEmpty()) {
+                  try {
+                    alternatives.addAll(
+                        Replanning.options(
+                            fresh, tasks, slot, cancel, weather, now, previous, skipped));
+                  } catch (IllegalArgumentException invalid) {
+                    reply.text = invalid.getMessage();
+                  }
+                  if (replan && !alternatives.isEmpty()) {
+                    Replanning.Option chosen = alternatives.get(0);
+                    snapshot.pending = chosen.items;
+                    if (chosen.release) snapshot.selectedFrom = snapshot.selectedUntil = 0;
+                    planned = chosen.batch;
+                    reply.text = "这次建议 " + chosen.label + "。时长和截止要求不变。";
+                    alternatives.clear();
+                  } else if (!alternatives.isEmpty()) {
+                    reply.text =
+                        explainOptions(reply.text, tasks, alternatives.get(0), cancel, slot);
+                  } else if (replan && planned != null && !previous.isEmpty()) {
+                    reply.text = "按现在的时长和截止要求，我没找到更合适的第二个时段。可以改短一点，或告诉我哪天也方便。";
+                  } else if (planned == null && replan) {
+                    reply.text = "目前没有可替换的空档。可以告诉我“缩短到30分钟”或“改到明天上午九点”，也可以指定要取消的日程。";
+                  }
                 }
               }
             }
@@ -417,6 +703,7 @@ final class SecretaryController {
           final Secretary.Batch proposed = planned;
           final State loaded = fresh;
           final boolean declined = cancelled;
+          final boolean privateReply = localReply;
           final String error = failure;
           final boolean retryPlan = reply != null && !snapshot.pending.isEmpty();
           main.post(
@@ -432,9 +719,11 @@ final class SecretaryController {
                     memory.assumptions = result.assumptions;
                     memory.selectedFrom = snapshot.selectedFrom;
                     memory.selectedUntil = snapshot.selectedUntil;
-                    message(result.text, false);
+                    if (!privateReply) message(result.text, false);
                   }
-                  message(error, true);
+                  if (memory.messages.isEmpty()
+                      || !error.equals(memory.messages.get(memory.messages.size() - 1).text))
+                    message(error, true);
                   if (declined) {
                     memory.document = null;
                     retryImage = null;
@@ -447,45 +736,33 @@ final class SecretaryController {
                     }
                   }
                   retryable = !declined;
-                  retryLocalOnly = retryPlan;
+                  retryLocalOnly = localOnly || retryPlan;
+                  retryCancellation = cancel;
                 } else {
                   memory.pending = snapshot.pending;
                   memory.selectedFrom = snapshot.selectedFrom;
                   memory.selectedUntil = snapshot.selectedUntil;
                   memory.assumptions = result.assumptions;
-                  message(result.text, false);
+                  memory.conflict =
+                      result.schedule
+                          && proposed == null
+                          && !memory.pending.isEmpty()
+                          && Secretary.missing(memory.pending).isEmpty();
+                  if (proposed == null) options.addAll(alternatives);
+                  if (!privateReply
+                      || memory.messages.isEmpty()
+                      || !result.text.equals(memory.messages.get(memory.messages.size() - 1).text))
+                    message(result.text, privateReply);
                   batch = proposed;
                   review.clear();
                   reviewError = "";
                   if (batch != null)
                     for (Event e : batch.entries()) review.add(new ScheduleForm.Draft(e));
-                  if (batch != null) {
-                    boolean projectsOnly =
-                        batch.entries().stream().allMatch(e -> e.origin.projectTask);
-                    StringBuilder summary =
-                        new StringBuilder(projectsOnly ? "我按任务内容和已有空档分配了各步时间。" : "我建议这样安排\n");
-                    for (Event e : batch.entries()) {
-                      if (e.origin.projectTask) continue;
-                      summary
-                          .append("\n")
-                          .append(Time.format(e.start))
-                          .append("–")
-                          .append(Time.clock(e.end))
-                          .append("  ")
-                          .append(e.title)
-                          .append("\n")
-                          .append("提前 ")
-                          .append(e.origin.lead)
-                          .append(" 分钟提醒");
-                      if (!e.location.isEmpty()) summary.append(" · ").append(e.location);
-                      if (e.origin.weather) summary.append("\n").append(e.origin.summary);
-                      summary.append("\n");
-                    }
+                  if (batch != null && !review.isEmpty()) {
                     Set<String> notes = new LinkedHashSet<>(result.assumptions);
-                    if (!projectsOnly) notes.addAll(batch.notes);
-                    for (String note : notes) summary.append("\n").append(note);
-                    summary.append("\n确认后加入日程，你也可以直接告诉我哪里要改。");
-                    message(summary.toString(), true);
+                    if (review.stream().noneMatch(d -> d.original.origin.projectTask))
+                      notes.addAll(batch.notes);
+                    if (!notes.isEmpty()) message(String.join("\n", notes), true);
                   }
                 }
                 persist();
@@ -519,26 +796,34 @@ final class SecretaryController {
                 () -> {
                   state = committed;
                   batch = null;
+                  options.clear();
+                  cancellationChoices.clear();
                   review.clear();
                   busy = false;
                   status = "";
                   memory.followUp = null;
                   if (!approved.isRecovery()) {
                     memory.pending.clear();
+                    memory.conflict = false;
                     memory.document = null;
                     memory.assumptions.clear();
                   }
                   memory.lastSavedAt = Time.now();
                   memory.selectedFrom = memory.selectedUntil = 0;
                   message(
-                              approved.isRecovery()
-                                  ? "已补排，原时段已更新。"
-                                      + (Reminders.notificationsAllowed(app)
-                                          ? "提醒已同步更新。"
-                                          : "请开启系统通知以接收提醒。")
-                                  : Reminders.notificationsAllowed(app)
-                                      ? "安排好了，已经加入你的日程。到时间我会提醒你，日程页也能随时查看。"
-                                      : "日程已经安排好了。还需要允许系统通知，才能在开始前收到提醒。",
+                              approved.cancellation() != null
+                                  ? "已取消「"
+                                      + approved.cancellation().title
+                                      + "」和对应提醒。"
+                                      + (edited.isEmpty() ? "" : "新安排已保存，请在日程查看。")
+                                  : approved.isRecovery()
+                                      ? "已补排，原时段已更新。"
+                                          + (Reminders.notificationsAllowed(app)
+                                              ? "提醒已同步更新。"
+                                              : "请开启系统通知以接收提醒。")
+                                      : Reminders.notificationsAllowed(app)
+                                          ? "安排好了，已经加入你的日程。到时间我会提醒你，日程页也能随时查看。"
+                                          : "日程已经安排好了。还需要允许系统通知，才能在开始前收到提醒。",
                               true)
                           .contextBoundary =
                       true;
@@ -739,10 +1024,15 @@ final class SecretaryController {
 
   void clear() {
     if (busy) return;
+    UploadReview.forgetHistory();
+    retryCancellation = null;
+    skippedStarts.clear();
     memory = new Secretary.Memory();
     retryImage = null;
     picture = null;
     batch = null;
+    options.clear();
+    cancellationChoices.clear();
     review.clear();
     reviewError = "";
     retryable = false;

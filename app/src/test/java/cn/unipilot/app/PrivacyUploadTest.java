@@ -211,4 +211,59 @@ public class PrivacyUploadTest {
       assertTrue(Color.red(reviewed.getPixel(5, 5)) > 220);
     }
   }
+
+  private Future<JsonObject> approve(Secretary.Memory memory) {
+    JsonObject body = SecretaryCloud.body("test", memory, Time.now());
+    return UniPilotApp.WORK.submit(() -> UploadReview.approve("https://example.org", body));
+  }
+
+  @Test
+  public void ordinaryMessagesSkipReviewAndOnlyNewRiskShowsMaskedExcerpts() throws Exception {
+    try (var screen = Robolectric.buildActivity(Activity.class).setup()) {
+      UploadReview.forgetHistory();
+      Secretary.Memory m = new Secretary.Memory();
+      m.messages.add(new Secretary.Message("user", "16:30开始读论文，大概1个小时", false));
+      assertTrue(approve(m).get(5, TimeUnit.SECONDS).toString().contains("读论文"));
+      m.messages.add(new Secretary.Message("assistant", "好，建议安排在下午。", false));
+      m.messages.add(new Secretary.Message("user", "联系张三，电话13800001234", false));
+      Future<JsonObject> pending = approve(m);
+      AlertDialog dialog = waitReview();
+      View root = dialog.getWindow().getDecorView();
+      assertTrue(contains(root, "【号码】"));
+      for (String text : new String[] {"私人秘书", "longTerm", "张三", "13800001234", "读论文"})
+        assertFalse(text, contains(root, text));
+      press(dialog, AlertDialog.BUTTON_POSITIVE);
+      assertFalse(pending.get(5, TimeUnit.SECONDS).toString().contains("13800001234"));
+      m.messages.add(new Secretary.Message("assistant", "还需要多久？", false));
+      m.messages.add(new Secretary.Message("user", "半小时", false));
+      assertTrue(approve(m).get(5, TimeUnit.SECONDS).toString().contains("【号码】"));
+      m.messages.add(new Secretary.Message("assistant", "好。", false));
+      m.messages.add(new Secretary.Message("user", "联系张三，电话13800001234", false));
+      Future<JsonObject> repeated = approve(m);
+      press(waitReview(), AlertDialog.BUTTON_POSITIVE);
+      repeated.get(5, TimeUnit.SECONDS);
+    }
+  }
+
+  @Test
+  public void privatePendingItemIsReviewedWithoutShowingInstructions() throws Exception {
+    try (var screen = Robolectric.buildActivity(Activity.class).setup()) {
+      UploadReview.forgetHistory();
+      new Settings(screen.get()).set(PrivateTerms.KEY, "小屋甲\n待安排");
+      Secretary.Memory m = new Secretary.Memory();
+      m.messages.add(new Secretary.Message("user", "换一天", false));
+      Secretary.Item item = new Secretary.Item();
+      item.place = "小屋甲";
+      item.title = "读论文";
+      m.pending.add(item);
+      Future<JsonObject> pending = approve(m);
+      AlertDialog dialog = waitReview();
+      View root = dialog.getWindow().getDecorView();
+      assertTrue(contains(root, "待安排事项"));
+      assertFalse(contains(root, "私人秘书"));
+      assertFalse(contains(root, "小屋甲"));
+      press(dialog, AlertDialog.BUTTON_POSITIVE);
+      assertFalse(pending.get(5, TimeUnit.SECONDS).toString().contains("小屋甲"));
+    }
+  }
 }

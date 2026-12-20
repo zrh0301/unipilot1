@@ -28,6 +28,7 @@ public final class Secretary {
     public StudyFollowUp followUp;
     public List<String> assumptions = new ArrayList<>();
     public long selectedFrom, selectedUntil, lastSavedAt;
+    public boolean conflict;
     public String input = "";
   }
 
@@ -56,7 +57,7 @@ public final class Secretary {
     public List<String> steps = new ArrayList<>();
     public List<Integer> stepMinutes = new ArrayList<>();
     public List<String> stepPeriods = new ArrayList<>();
-    public transient boolean localPlan;
+    public boolean localPlan;
     public transient String replaceId;
   }
 
@@ -193,6 +194,12 @@ public final class Secretary {
     private final List<StudyPlanner.Plan> plans = new ArrayList<>();
     private final List<Event> projects = new ArrayList<>();
     private ProjectRecovery recovery;
+    private Event cancellation;
+
+    public Event cancellation() {
+      return cancellation == null ? null : cancellation.copy();
+    }
+
     private final long revision;
     private final Map<String, RainForecast> forecasts = new HashMap<>();
     public final List<String> notes = new ArrayList<>();
@@ -220,12 +227,22 @@ public final class Secretary {
     public State commitReviewed(
         State current, List<Event> edited, Map<String, RainForecast> weather, long now) {
       if (isRecovery()) return recovery.commit(current, revision, edited, now);
+      if (current.revision != revision) throw new IllegalStateException("日程已有变化，请重新规划。");
+      if (cancellation != null) {
+        if (edited.size() != entries().size()) throw new IllegalStateException("请重新核对所有安排。");
+        current = without(current, cancellation, now);
+        if (edited.isEmpty()) {
+          current.revision++;
+          return current;
+        }
+      }
       return ScheduleEdits.confirm(current, revision, entries(), edited, weather, now);
     }
 
     public State commit(State current, long now) {
       if (current.revision != revision) throw new IllegalStateException("你的日程刚有变化，我需要重新核对一下。");
-      if (!projects.isEmpty()) return commitReviewed(current, entries(), forecasts, now);
+      if (cancellation != null || !projects.isEmpty())
+        return commitReviewed(current, entries(), forecasts, now);
       State next = current;
       for (StudyPlanner.Plan p : plans) next = StudyPlanner.commit(next, p, now);
       return next;
@@ -238,6 +255,42 @@ public final class Secretary {
     batch.projects.addAll(batch.recovery.proposed);
     batch.notes.add(batch.recovery.summary);
     return batch;
+  }
+
+  // Cancellation can originate only from a locally selected saved event, never from model JSON.
+  static State without(State state, Event target, long now) {
+    if (target == null) return state;
+    State next = state.copy();
+    Event old = next.event(target.id);
+    if (old == null
+        || old.version != target.version
+        || !old.active()
+        || old.end <= now
+        || !old.title.equals(target.title)) throw new IllegalArgumentException("原日程已经变化或结束，请重新核对。");
+    if (ScheduleRules.course(old)
+        || old.origin != null && (old.origin.projectTask || "多人出行".equals(old.origin.source)))
+      throw new IllegalArgumentException("课程、分日任务或同行安排请在对应详情里调整。我保留了原日程。");
+    old.cancelled = true;
+    old.version++;
+    for (Alarm alarm : next.alarms) if (old.id.equals(alarm.eventId)) alarm.status = "已废止";
+    next.log("取消「" + old.title + "」", now);
+    return next;
+  }
+
+  public static Batch previewChange(
+      State state,
+      Event target,
+      List<Item> items,
+      Window selected,
+      Map<String, RainForecast> weather,
+      long now) {
+    State proposed = without(state, target, now);
+    Batch plan =
+        items.isEmpty() && target != null
+            ? new Batch(state.revision)
+            : preview(proposed, items, selected, weather, now);
+    plan.cancellation = target == null ? null : target.copy();
+    return plan;
   }
 
   public static Batch preview(
@@ -283,7 +336,7 @@ public final class Secretary {
       r.agent = i.kind;
       r.outdoor = i.outdoor;
       r.source = "秘书对话";
-      r.usedModel = true;
+      r.usedModel = !i.localPlan;
       r.collected = now;
       r.evidence = "由秘书对话生成，经本人确认";
       r.replaceId = i.replaceId;
