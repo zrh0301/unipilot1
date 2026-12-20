@@ -252,4 +252,86 @@ public class SecretaryExperienceTest {
     assertTrue(c.state.event("read").done);
     assertTrue(ModelTransport.requests.isEmpty());
   }
+
+  @Test
+  public void excerptPickerRequiresReviewAndHonorsTheFinalEdits() throws Exception {
+    try (var screen = Robolectric.buildActivity(MainActivity.class).setup()) {
+      MainActivity a = screen.get();
+      android.view.View root = a.findViewById(R.id.root);
+      until("启动", () -> a.findViewById(R.id.sendMessage).isEnabled());
+      a.findViewById(R.id.addAttachment).performClick();
+      a.findViewById(R.id.pickExcerpt).performClick();
+      assertEquals(
+          Intent.ACTION_OPEN_DOCUMENT,
+          org.robolectric.Shadows.shadowOf(a).getNextStartedActivity().getAction());
+      a.onActivityResult(
+          ChatAttachment.EXCERPT, android.app.Activity.RESULT_OK, new Intent().setData(textFile()));
+      until("选择段落", () -> button(root, "选择段落") != null);
+      button(root, "选择段落").performClick();
+      android.app.AlertDialog picker =
+          org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+      assertEquals(2, picker.getListView().getCount());
+      assertEquals(0, picker.getListView().getCheckedItemCount());
+      assertTrue(
+          (picker.getWindow().getAttributes().flags
+                  & android.view.WindowManager.LayoutParams.FLAG_SECURE)
+              != 0);
+      org.robolectric.Shadows.shadowOf(picker).clickOnItem(0);
+      picker.getButton(-1).performClick();
+      android.app.AlertDialog review =
+          org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+      assertNotSame(picker, review);
+      assertTrue(
+          (review.getWindow().getAttributes().flags
+                  & android.view.WindowManager.LayoutParams.FLAG_SECURE)
+              != 0);
+      android.widget.EditText input =
+          all(review.getWindow().getDecorView(), android.widget.EditText.class).get(0);
+      assertTrue(input.getText().toString().contains("SELECTED_ONLY"));
+      assertFalse(input.getText().toString().contains("PRIVATE_OTHER"));
+      input.setText("本周复习导数");
+      assertTrue(ModelTransport.requests.isEmpty());
+      ModelTransport.replies.add("{\"reply\":\"收到\",\"intent\":\"chat\"}");
+      review.getButton(-1).performClick();
+      until("选段已发送", () -> contains(root, "收到"));
+      String request = ModelTransport.requests.get(0).toString();
+      assertTrue(request.contains("本周复习导数"));
+      assertFalse(request.contains("SELECTED_ONLY"));
+      assertFalse(request.contains("PRIVATE_OTHER"));
+    }
+  }
+
+  @Test
+  public void interruptionCanBeRejectedAndThenAcceptedWithoutAProvider() throws Exception {
+    long now = Time.now();
+    Model.Event item = new Model.Event("read", "读论文", "", now + 15, now + 45, 0, 0);
+    item.origin = new Model.Origin();
+    item.origin.source = "秘书对话";
+    item.origin.scope = "允许范围";
+    item.origin.lead = 5;
+    item.origin.group = "reading";
+    background(
+        () -> {
+          Repository repo = Repository.get(context);
+          Model.State state = repo.load();
+          state.events.add(item);
+          repo.save(state, state.revision, false);
+          return null;
+        });
+    SecretaryController c = load();
+    tell(c, "休息一小时");
+    assertTrue(c.batch.isShift());
+    c.keepCalendar();
+    assertNull(c.batch);
+    assertEquals(item.start, background(() -> Repository.get(context).load()).event(item.id).start);
+    tell(c, "休息一小时");
+    long proposed = c.batch.entries().get(0).start;
+    assertTrue(proposed >= now + 60);
+    c.commit();
+    until("确认调整", () -> !c.busy);
+    Model.State actual = background(() -> Repository.get(context).load());
+    assertEquals(c.reviewError, proposed, actual.event(item.id).start);
+    assertEquals(2, actual.event(item.id).version);
+    assertTrue(ModelTransport.requests.isEmpty());
+  }
 }
