@@ -1312,6 +1312,7 @@ public class MainActivity extends Activity {
                     .putExtra("page", 2)
                     .putExtra("configureModel", true)),
         false);
+    button(model, "比赛演示 · 离线体验", () -> ShowcaseDialog.open(this), false);
     button(model, "秘书对我的了解", () -> ProfileDialog.open(this, controller), false);
     button(model, "简报与任务跟进", this::checkSettings, false);
     button(model, "语音输入", this::voiceOptions, false);
@@ -1432,12 +1433,18 @@ public class MainActivity extends Activity {
     menu.getMenu().add("今日复盘");
     menu.getMenu().add("近七天复盘");
     menu.getMenu().add("秘书对我的了解");
+    menu.getMenu().add("比赛演示");
     menu.getMenu().add("清空对话");
     menu.setOnMenuItemClickListener(
         item -> {
           String title = item.getTitle().toString();
           if (title.equals("AI 导入课表")) {
             startActivity(new Intent(this, TimetableActivity.class));
+            return true;
+          }
+          if (title.equals("比赛演示")) {
+            if (controller.busy || controller.loading) toast("等当前操作结束后再开始演示。");
+            else ShowcaseDialog.open(this);
             return true;
           }
           if (title.equals("朗读最新回复")) {

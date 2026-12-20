@@ -350,7 +350,7 @@ public class SecretaryChatTest {
     captureView(a.findViewById(R.id.root), name);
   }
 
-  private static void captureView(View root, String name) throws Exception {
+  static void captureView(View root, String name) throws Exception {
     int width = 393, height = 851;
     root.measure(
         View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),

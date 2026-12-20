@@ -184,4 +184,45 @@ public class SecretaryExperienceTest {
     assertFalse(c.memory.readingFile);
     assertTrue(ModelTransport.requests.isEmpty());
   }
+
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  @Config(qualifiers = "w393dp-h851dp-mdpi")
+  public void offlineShowcaseSchedulesBothPathsAndDiscardsItsCalendar() throws Exception {
+    try (var screen = Robolectric.buildActivity(MainActivity.class).setup()) {
+      MainActivity activity = screen.get();
+      until("启动", () -> activity.findViewById(R.id.sendMessage).isEnabled());
+      activity.findViewById(R.id.preferencesTab).performClick();
+      button(activity.findViewById(R.id.root), "比赛演示 · 离线体验").performClick();
+      android.app.Dialog dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+      android.view.View root = dialog.getWindow().getDecorView();
+      for (boolean extended : new boolean[] {true, false}) {
+        assertTrue(contains(root, "全程离线"));
+        button(root, extended ? "1 小时" : "30 分钟").performClick();
+        assertTrue(contains(root, "19:00"));
+        assertTrue(contains(root, "复习英语"));
+        button(root, "英语先不学了").performClick();
+        assertFalse(contains(root, "复习英语"));
+        button(root, extended ? "多读半个小时" : "时长不变").performClick();
+        assertTrue(contains(root, extended ? "90 分钟" : "30 分钟"));
+        button(root, "确认安排").performClick();
+        assertTrue(contains(root, "19:00"));
+        assertTrue(contains(root, "20:00"));
+        if (extended) captureView(root, "showcase-move");
+        button(root, "确认调整").performClick();
+        assertTrue(contains(root, "1 项已到结束时间"));
+        button(root, extended ? "读论文完成了60%" : "读论文还剩25%").performClick();
+        assertTrue(contains(root, extended ? "36 分钟" : "8 分钟"));
+        assertFalse(contains(root, "13800000000"));
+        if (extended) captureView(root, "showcase-summary");
+        button(root, extended ? "重新体验" : "结束演示").performClick();
+      }
+      assertFalse(dialog.isShowing());
+      assertTrue(ModelTransport.requests.isEmpty());
+      Model.State actual = background(() -> Repository.get(context).load());
+      assertTrue(actual.events.isEmpty());
+      assertTrue(actual.alarms.isEmpty());
+      assertTrue(load().profile.topics.isEmpty());
+    }
+  }
 }
