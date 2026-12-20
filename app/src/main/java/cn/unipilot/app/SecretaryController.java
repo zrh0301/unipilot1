@@ -151,7 +151,7 @@ final class SecretaryController {
     if (busy || loading || uri == null) return;
     busy = true;
     retryable = false;
-    status = "正在后台读取文件";
+    status = "正在本机读取文件，扫描页将逐页识别";
     int ticket = ++generation;
     Secretary.Message uploaded = new Secretary.Message("user", "[文件] 正在读取…", false);
     memory.messages.add(uploaded);
@@ -177,7 +177,7 @@ final class SecretaryController {
                   message(
                       ex.getMessage() != null && ex.getMessage().matches("(?s).*[一-龥].*")
                           ? ex.getMessage()
-                          : "没有读到这个文件，请重新选择文字 PDF、DOCX 或文本文件。",
+                          : "没有读到这个文件，请重新选择 PDF、DOCX 或文本文件。",
                       true);
                   persist();
                   emit();
@@ -338,7 +338,10 @@ final class SecretaryController {
     busy = true;
     retryable = false;
     retryLocalOnly = false;
-    status = localOnly ? "重新核对空档" : memory.document != null ? "正在后台理解任务文件" : "正在思考";
+    status =
+        localOnly
+            ? "重新核对空档"
+            : retryImage != null ? "正在识别并核对图片文字" : memory.document != null ? "正在后台理解任务文件" : "正在思考";
     int ticket = ++generation;
     final byte[] image = localOnly ? null : retryImage;
     Secretary.Memory snapshot = json.fromJson(json.toJson(memory), Secretary.Memory.class);

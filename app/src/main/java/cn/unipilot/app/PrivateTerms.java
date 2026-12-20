@@ -13,7 +13,12 @@ final class PrivateTerms {
   static final String KEY = "private-terms-v1";
 
   static String hide(String value, String terms) {
-    if (terms.isEmpty()) return value;
+    Pattern custom = pattern(terms);
+    return custom == null ? value : custom.matcher(value).replaceAll("【隐藏】");
+  }
+
+  static Pattern pattern(String terms) {
+    if (terms.isEmpty()) return null;
     // Scan once so terms cannot expand the placeholder introduced by another match.
     String alternatives =
         Arrays.stream(terms.split("\n"))
@@ -23,9 +28,7 @@ final class PrivateTerms {
             .sorted(Comparator.comparingInt(String::length).reversed())
             .map(Pattern::quote)
             .collect(java.util.stream.Collectors.joining("|"));
-    return alternatives.isEmpty()
-        ? value
-        : Pattern.compile(alternatives).matcher(value).replaceAll("【隐藏】");
+    return alternatives.isEmpty() ? null : Pattern.compile(alternatives);
   }
 
   static void edit(MainActivity a) {
@@ -54,7 +57,8 @@ final class PrivateTerms {
                   AlertDialog d =
                       new AlertDialog.Builder(a)
                           .setTitle("本机隐私词")
-                          .setMessage("原词仅加密保存在本机。发送给模型时按原样匹配，同行地点含这些词时禁止发布。图片仍需手动涂黑。清空后保存可删除。")
+                          .setMessage(
+                              "原词仅加密保存在本机。发送给模型时按原样匹配，同行地点含这些词时禁止发布。图片会遮盖匹配的文字行，请手动补涂遗漏。清空后保存可删除。")
                           .setView(field)
                           .setNegativeButton("取消", null)
                           .setPositiveButton(

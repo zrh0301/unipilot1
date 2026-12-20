@@ -9,13 +9,16 @@ import java.io.*;
 
 /** Decode locally, bound memory and discard EXIF before an explicit send. */
 final class ChatAttachment {
-  static final int FILE = 832, IMAGE = 833, PLAN = 834;
+  static final int FILE = 832, IMAGE = 833, PLAN = 834, OCR = 835;
 
   private ChatAttachment() {}
 
   static Intent picker(int which) {
     Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE);
     if (which == IMAGE) return i.setType("image/*");
+    if (which == OCR)
+      return i.setType("*/*")
+          .putExtra(Intent.EXTRA_MIME_TYPES, new String[] {"image/*", "application/pdf"});
     return i.setType("*/*")
         .putExtra(
             Intent.EXTRA_MIME_TYPES,
@@ -48,7 +51,7 @@ final class ChatAttachment {
     }
   }
 
-  static Picture decode(byte[] data) throws IOException {
+  static Bitmap decodeBitmap(byte[] data) throws IOException {
     BitmapFactory.Options o = new BitmapFactory.Options();
     o.inJustDecodeBounds = true;
     BitmapFactory.decodeByteArray(data, 0, data.length, o);
@@ -82,6 +85,11 @@ final class ChatAttachment {
       display.recycle();
       display = opaque;
     }
+    return display;
+  }
+
+  static Picture decode(byte[] data) throws IOException {
+    Bitmap display = decodeBitmap(data);
     ByteArrayOutputStream out = new ByteArrayOutputStream();
     if (!display.compress(Bitmap.CompressFormat.JPEG, 86, out) || out.size() > 4 * 1024 * 1024)
       throw new IOException("请裁剪图片后重试");

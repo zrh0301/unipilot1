@@ -15,7 +15,7 @@
    </ScrollView>
    <LinearLayout android:id="@+id/imageTray" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:visibility="gone" android:paddingHorizontal="14dp">
     <ImageView android:id="@+id/imagePreview" android:layout_width="56dp" android:layout_height="56dp" android:contentDescription="@string/image_desc"/>
-    <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:paddingHorizontal="8dp" android:textSize="12sp" android:textColor="#46665B" android:text="@string/image_pending"/>
+    <Button android:id="@+id/extractImage" android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp" android:textSize="13sp" android:textColor="#225541" android:background="?android:attr/selectableItemBackground" android:text="@string/extract_image"/>
     <Button android:id="@+id/removeImage" android:layout_width="wrap_content" android:layout_height="48dp" android:text="@string/remove_image" android:textSize="12sp" android:background="?android:attr/selectableItemBackground"/>
    </LinearLayout>
    <TextView android:id="@+id/selectedTime" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="18dp" android:padding="12dp" android:textColor="#245D4B" android:textSize="13sp" android:visibility="gone" android:contentDescription="@string/clear_selected_time"/>
@@ -25,12 +25,17 @@
     <Button android:id="@+id/addAttachment" android:layout_width="48dp" android:layout_height="48dp" android:background="?android:attr/selectableItemBackgroundBorderless" android:padding="0dp" android:text="@string/add_symbol" android:textColor="#245C53" android:textSize="25sp" android:contentDescription="@string/attachments"/>
     <Button android:id="@+id/sendMessage" android:layout_width="60dp" android:layout_height="48dp" android:layout_marginStart="0dp" android:text="@string/send" android:textColor="#FFFFFF" android:textSize="14sp"/>
    </LinearLayout>
-   <LinearLayout android:id="@+id/attachmentPanel" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="#EDF3EB" android:visibility="gone" android:paddingHorizontal="10dp" android:paddingVertical="14dp">
+   <LinearLayout android:id="@+id/attachmentPanel" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="#EDF3EB" android:visibility="gone" android:paddingHorizontal="10dp" android:paddingVertical="10dp" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
     <Button android:id="@+id/pickImage" android:layout_width="0dp" android:layout_height="76dp" android:layout_weight="1" android:padding="2dp" android:textSize="13sp" android:gravity="center" android:background="?android:attr/selectableItemBackground" android:textColor="#225541" android:drawableTop="@drawable/nav_image" android:drawablePadding="5dp" android:text="@string/attach_image"/>
     <Button android:id="@+id/pickFile" android:layout_width="0dp" android:layout_height="76dp" android:layout_weight="1" android:padding="2dp" android:textSize="13sp" android:gravity="center" android:background="?android:attr/selectableItemBackground" android:textColor="#225541" android:drawableTop="@drawable/nav_file" android:drawablePadding="5dp" android:text="@string/attach_file"/>
+    <Button android:id="@+id/pickOcr" android:layout_width="0dp" android:layout_height="76dp" android:layout_weight="1" android:padding="2dp" android:textSize="13sp" android:gravity="center" android:background="?android:attr/selectableItemBackground" android:textColor="#225541" android:drawableTop="@drawable/nav_ocr" android:drawablePadding="5dp" android:text="@string/attach_ocr"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
     <Button android:id="@+id/pickCourses" android:layout_width="0dp" android:layout_height="76dp" android:layout_weight="1" android:padding="2dp" android:textSize="13sp" android:gravity="center" android:background="?android:attr/selectableItemBackground" android:textColor="#225541" android:drawableTop="@drawable/nav_calendar" android:drawablePadding="5dp" android:text="@string/attach_courses"/>
     <Button android:id="@+id/planTrip" android:layout_width="0dp" android:layout_height="76dp" android:layout_weight="1" android:padding="2dp" android:textSize="13sp" android:gravity="center" android:background="?android:attr/selectableItemBackground" android:textColor="#225541" android:drawableTop="@drawable/nav_trip" android:drawablePadding="5dp" android:text="@string/plan_trip"/>
     <Button android:id="@+id/pickPlan" android:layout_width="0dp" android:layout_height="76dp" android:layout_weight="1" android:padding="2dp" android:textSize="13sp" android:gravity="center" android:background="?android:attr/selectableItemBackground" android:textColor="#225541" android:drawableTop="@drawable/nav_tasks" android:drawablePadding="5dp" android:text="@string/attach_tasks"/>
+    </LinearLayout>
    </LinearLayout>
   </LinearLayout>
   <LinearLayout android:id="@+id/calendarPage" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">

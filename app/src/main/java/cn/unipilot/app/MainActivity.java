@@ -99,6 +99,11 @@ public class MainActivity extends Activity {
           closePanel();
           startActivity(new Intent(this, TripActivity.class));
         });
+    ui.pickOcr.setOnClickListener(v -> pick(ChatAttachment.OCR));
+    ui.extractImage.setOnClickListener(
+        v -> {
+          if (controller.picture != null) recognize(null, controller.picture);
+        });
     ui.pickImage.setOnClickListener(v -> pick(ChatAttachment.IMAGE));
     ui.pickFile.setOnClickListener(v -> pick(ChatAttachment.FILE));
     ui.pickPlan.setOnClickListener(v -> pick(ChatAttachment.PLAN));
@@ -284,12 +289,13 @@ public class MainActivity extends Activity {
       tabs[i].setSelected(active);
       tabs[i].setBackground(shape(active ? Color.rgb(230, 241, 230) : Color.WHITE, 12));
       tabs[i].setTextColor(active ? green : Color.rgb(98, 115, 108));
-      tabs[i].setCompoundDrawableTintList(
-          android.content.res.ColorStateList.valueOf(tabs[i].getCurrentTextColor()));
+      androidx.core.widget.TextViewCompat.setCompoundDrawableTintList(
+          tabs[i], android.content.res.ColorStateList.valueOf(tabs[i].getCurrentTextColor()));
     }
     boolean ready = !controller.busy && !controller.loading;
     ui.sendMessage.setEnabled(ready);
     ui.addAttachment.setEnabled(ready);
+    ui.extractImage.setEnabled(ready);
     ui.microphone.setEnabled(ready);
     ui.more.setVisibility(page == CHAT ? View.VISIBLE : View.GONE);
     ui.pageTitle.setText(page == CHAT ? "UniPilot" : tabs[page].getText());
@@ -773,8 +779,37 @@ public class MainActivity extends Activity {
     ui.imagePreview.setImageBitmap(controller.picture == null ? null : controller.picture.image);
   }
 
+  private void recognize(android.net.Uri uri, ChatAttachment.Picture picture) {
+    RecognitionDialog.open(
+        this,
+        uri,
+        picture,
+        (text, document) -> {
+          if (controller.busy || controller.loading) return false;
+          String draft = ui.composer.getText().toString();
+          String combined = draft.isEmpty() ? text : draft + "\n" + text;
+          if (!document && combined.length() > 12000) {
+            toast("输入框最多 12000 字，请删减或选择作为资料。");
+            return false;
+          }
+          controller.picture = null;
+          showPicture();
+          if (document) controller.importText("本机识别文字", text);
+          else {
+            ui.composer.setText(combined);
+            ui.composer.setSelection(combined.length());
+            ui.composer.requestFocus();
+          }
+          return true;
+        });
+  }
+
   private void importUri(int which, android.net.Uri uri) {
     if (uri == null) return;
+    if (which == ChatAttachment.OCR) {
+      recognize(uri, null);
+      return;
+    }
     if (which != ChatAttachment.IMAGE) {
       navigate(CHAT);
       controller.importFile(uri);
@@ -871,7 +906,7 @@ public class MainActivity extends Activity {
     panel.removeAllViews();
     LinearLayout model = card(panel);
     text(model, "助理与模型", 18, ink, true);
-    text(model, "每次外发前在手机上脱敏并核对，图片需手动涂黑。自动识别可能遗漏，请勿输入敏感信息。", 14, green, false);
+    text(model, "每次外发前在手机上脱敏并核对，图片会自动遮盖命中的敏感文字行。请手动补涂人脸、二维码和遗漏的文字。", 14, green, false);
     button(
         model,
         "模型设置",
@@ -1080,6 +1115,7 @@ public class MainActivity extends Activity {
     if (result == RESULT_OK
         && data != null
         && (request == ChatAttachment.IMAGE
+            || request == ChatAttachment.OCR
             || request == ChatAttachment.FILE
             || request == ChatAttachment.PLAN)) {
       importUri(request, data.getData());

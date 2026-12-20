@@ -2,7 +2,9 @@ plugins { id 'com.android.application' }
 android {
  namespace 'cn.unipilot.app'
  compileSdk 36
- defaultConfig { applicationId 'cn.unipilot.app'; minSdk 26; targetSdk 36; versionCode 13; versionName '0.5.3' }
+ defaultConfig { applicationId 'cn.unipilot.app'; minSdk 26; targetSdk 36; versionCode 13; versionName '0.5.3'
+  testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+ }
  packaging { jniLibs { excludes += ['**/armeabi/**', '**/mips/**', '**/mips64/**'] } }
  buildFeatures { viewBinding true; buildConfig true }
  buildTypes {
@@ -29,11 +31,18 @@ android {
 }
 dependencies {
  implementation project(':core')
+ // Bundle the Chinese/Latin OCR model for on-device recognition from the first launch.
+ implementation('com.google.mlkit:text-recognition-chinese:16.0.1') {
+  // Already bundled locally at 1.4.2.
+  exclude group: 'androidx.exifinterface', module: 'exifinterface'
+ }
  implementation files('libs/vosk-android-0.3.75.aar', 'libs/jna-5.18.1.aar', 'libs/exifinterface-1.4.2.aar')
  implementation('com.tom-roush:pdfbox-android:2.0.27.0') {
-  // Text extraction only. Encrypted documents and PDF signatures are not processed.
+  // Encrypted documents and PDF signatures are not processed.
   exclude group: 'org.bouncycastle'
  }
+ androidTestImplementation 'androidx.test:runner:1.6.2'
+ androidTestImplementation 'junit:junit:4.13.2'
  testImplementation project(':gateway')
  testImplementation 'junit:junit:4.13.2'
  testImplementation 'org.robolectric:robolectric:4.15.1'

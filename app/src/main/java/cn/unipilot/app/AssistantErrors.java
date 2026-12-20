@@ -13,7 +13,8 @@ final class AssistantErrors {
   private AssistantErrors() {}
 
   static String describe(Exception error, Stage stage) {
-    if (error instanceof UploadReview.Cancelled) return error.getMessage();
+    if (error instanceof UploadReview.Cancelled || error instanceof LocalOcr.Failure)
+      return error.getMessage();
     if (stage == Stage.CALENDAR) return "本机日程暂时没有读出来。这次没有新增或修改安排，请稍后重试。";
     if (stage == Stage.PLANNING) return "模型已经回复，但本机没有完成排程。已有日程保留，请点重新规划。";
     boolean weather = stage == Stage.WEATHER;

@@ -3,9 +3,6 @@ package cn.unipilot.app;
 import android.content.Context;
 import android.net.Uri;
 import android.util.Xml;
-import com.tom_roush.pdfbox.android.PDFBoxResourceLoader;
-import com.tom_roush.pdfbox.pdmodel.PDDocument;
-import com.tom_roush.pdfbox.text.PDFTextStripper;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.zip.*;
@@ -20,7 +17,7 @@ final class StudyFiles {
     Text(String s, String kind) {
       content = s.replace("\u0000", "").trim();
       source = kind;
-      if (content.isEmpty()) throw new IllegalArgumentException("没有读到文字。扫描件请先转成文字，或直接输入必要内容");
+      if (content.isEmpty()) throw new IllegalArgumentException("没有读到文字，请换用清晰的文件，或直接输入必要内容");
       if (content.length() > 300000) throw new IllegalArgumentException("文字过多，请选择较短的文件");
     }
   }
@@ -69,16 +66,7 @@ final class StudyFiles {
   static Text decode(Context c, byte[] bytes) throws Exception {
     String signature = new String(bytes, 0, Math.min(bytes.length, 8), StandardCharsets.US_ASCII);
     if (signature.startsWith("%PDF-")) {
-      PDFBoxResourceLoader.init(c.getApplicationContext());
-      try (PDDocument pdf = PDDocument.load(bytes)) {
-        if (pdf.isEncrypted() || pdf.getNumberOfPages() > 30)
-          throw new IllegalArgumentException("请使用不加密、30 页以内的文字版 PDF");
-        PDFTextStripper stripper = new PDFTextStripper();
-        stripper.setSortByPosition(true);
-        return new Text(stripper.getText(pdf), "PDF 文件");
-      } catch (IOException | NoClassDefFoundError failure) {
-        throw new IOException("无法提取 PDF，请使用未加密的文字版 PDF 或粘贴原文");
-      }
+      return new Text(PdfPages.read(c, bytes, false), "PDF 文件");
     }
     if (signature.startsWith("PK")) {
       try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(bytes))) {

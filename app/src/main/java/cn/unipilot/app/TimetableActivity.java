@@ -174,7 +174,7 @@ public class TimetableActivity extends Activity {
     body.removeAllViews();
     buttons.clear();
     action(body, "选择课表 PDF 或文字文件", this::pick);
-    text(body, "先在手机上提取文字及表格位置。发送前会隐去姓名、学号等字段，你可以继续删改。", 14, false);
+    text(body, "支持文字和扫描课表 PDF（最多 6 页）。手机会提取文字和坐标，扫描页请特别核对星期和节次。", 14, false);
   }
 
   private void pick() {
@@ -203,7 +203,7 @@ public class TimetableActivity extends Activity {
   }
 
   private void load(android.net.Uri uri) {
-    work("正在读取表格位置", () -> TimetableAi.load(this, uri), this::reviewSource);
+    work("正在本机提取课表，逐页识别扫描内容", () -> TimetableAi.load(this, uri), this::reviewSource);
   }
 
   void reviewSource(String extracted) {

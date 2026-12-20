@@ -61,6 +61,7 @@ final class UploadReview {
   private final List<JsonObject> texts = new ArrayList<>();
   private JsonObject image;
   private Bitmap bitmap;
+  private List<LocalOcr.Line> lines = Collections.emptyList();
   private final CountDownLatch finished = new CountDownLatch(1);
   private boolean accepted;
   private AlertDialog dialog;
@@ -80,8 +81,13 @@ final class UploadReview {
             String url = image.get("url").getAsString();
             if (!url.startsWith("data:image/jpeg;base64,")) throw new Cancelled();
             byte[] jpg = Base64.decode(url.substring(url.indexOf(',') + 1), Base64.NO_WRAP);
-            bitmap = BitmapFactory.decodeByteArray(jpg, 0, jpg.length);
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inMutable = true;
+            bitmap = BitmapFactory.decodeByteArray(jpg, 0, jpg.length, options);
             if (bitmap == null) throw new Cancelled();
+            try (LocalOcr ocr = new LocalOcr()) {
+              lines = ocr.recognize(bitmap);
+            }
           } else throw new Cancelled();
         }
       } else add(message);
@@ -127,6 +133,7 @@ final class UploadReview {
   }
 
   private void hide(String terms) {
+    if (bitmap != null) LocalOcr.cover(bitmap, lines, terms);
     for (JsonObject part : texts) {
       String field = key(part);
       part.addProperty(field, PrivateTerms.hide(part.get(field).getAsString(), terms));
@@ -159,9 +166,16 @@ final class UploadReview {
     note.setText(a.getString(R.string.upload_review, host, data.get("model").getAsString()));
     box.addView(note);
     CheckBox checked = new CheckBox(a);
-    if (bitmap != null) {
-      checked.setText("图片未自动识别人脸和文字。我已拖动涂黑隐私并核对图片。");
-      box.addView(new Cover(a, bitmap), -1, pad * 14);
+    Cover cover = bitmap == null ? null : new Cover(a, bitmap);
+    if (cover != null) {
+      TextView explanation = new TextView(a);
+      explanation.setText(
+          lines.isEmpty()
+              ? "本机未识别到文字。请检查图片中的文字、人脸和二维码，拖动涂黑隐私。"
+              : "已用本机 OCR 遮盖命中的敏感文字行。可能漏识，不识别人脸和二维码。请拖动补涂。");
+      box.addView(explanation);
+      checked.setText("已核对图片，同意发送图中可见内容");
+      box.addView(cover, -1, pad * 14);
       box.addView(checked);
     }
     EditText extra = new EditText(a);
@@ -186,6 +200,10 @@ final class UploadReview {
     apply.setOnClickListener(
         v -> {
           hide(extra.getText().toString());
+          if (cover != null) {
+            checked.setChecked(false);
+            cover.invalidate();
+          }
           extra.setText("");
           text.setText(preview());
         });
@@ -233,8 +251,7 @@ final class UploadReview {
 
     Cover(Context context, Bitmap input) {
       super(context);
-      bitmap = input.copy(Bitmap.Config.ARGB_8888, true);
-      canvas = new Canvas(bitmap);
+      canvas = new Canvas(input);
       ink.setColor(Color.BLACK);
       ink.setStrokeCap(Paint.Cap.ROUND);
       setContentDescription("在图片上拖动涂黑敏感区域");

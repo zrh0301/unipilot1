@@ -7,10 +7,8 @@ import android.net.Uri;
 import cn.unipilot.core.PrivacyFilter;
 import cn.unipilot.core.Timetable;
 import com.google.gson.*;
-import com.tom_roush.pdfbox.android.PDFBoxResourceLoader;
 import com.tom_roush.pdfbox.contentstream.PDFGraphicsStreamEngine;
 import com.tom_roush.pdfbox.cos.COSName;
-import com.tom_roush.pdfbox.pdmodel.PDDocument;
 import com.tom_roush.pdfbox.pdmodel.PDPage;
 import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImage;
 import com.tom_roush.pdfbox.text.*;
@@ -39,57 +37,35 @@ final class TimetableAi {
   static String decode(Context context, byte[] bytes) throws Exception {
     if (!new String(bytes, 0, Math.min(5, bytes.length), java.nio.charset.StandardCharsets.US_ASCII)
         .startsWith("%PDF-")) return redact(StudyFiles.decode(context, bytes).content);
-    PDFBoxResourceLoader.init(context.getApplicationContext());
-    try (PDDocument document = PDDocument.load(bytes)) {
-      if (document.isEncrypted() || document.getNumberOfPages() > 6)
-        throw new IllegalArgumentException("请选用未加密、六页以内的课表 PDF。");
-      StringBuilder layout = new StringBuilder();
-      List<Run> runs = new ArrayList<>();
-      PDFTextStripper stripper =
-          new PDFTextStripper() {
-            @Override
-            protected void writeString(String text, List<TextPosition> positions)
-                throws IOException {
-              if (!positions.isEmpty() && !text.trim().isEmpty()) {
-                TextPosition first = positions.get(0);
-                runs.add(new Run(getCurrentPageNo(), text, first));
-                layout
-                    .append("[页")
-                    .append(getCurrentPageNo())
-                    .append(" x")
-                    .append(Math.round(first.getXDirAdj()))
-                    .append(" y")
-                    .append(Math.round(first.getYDirAdj()))
-                    .append("] ")
-                    .append(text)
-                    .append("\n");
-              }
-              super.writeString(text, positions);
-            }
-          };
-      stripper.setSortByPosition(true);
-      String plain = stripper.getText(document);
-      if (plain.trim().length() < 20)
-        throw new IllegalArgumentException("这份课表没有可提取的文字。扫描件请先转成可识别的文字版 PDF。");
-      StringBuilder grouped = new StringBuilder();
-      for (int p = 1; p <= document.getNumberOfPages(); p++) {
-        List<Run> pageRuns = new ArrayList<>();
-        for (Run r : runs) if (r.page == p) pageRuns.add(r);
-        grouped.append(group(document.getPage(p - 1), pageRuns));
-      }
-      String result = redact(grouped.toString());
-      if (result.length() > 60000) throw new IllegalArgumentException("课表内容较多，请按学期拆成较短文件。");
-      return result;
+    return redact(PdfPages.read(context, bytes, true));
+  }
+
+  static final class Layout extends PDFTextStripper {
+    private final List<Run> runs = new ArrayList<>();
+
+    Layout() throws IOException {}
+
+    @Override
+    protected void writeString(String text, List<TextPosition> positions) throws IOException {
+      if (!positions.isEmpty() && !text.trim().isEmpty()) runs.add(new Run(text, positions.get(0)));
+      super.writeString(text, positions);
+    }
+
+    void clear() {
+      runs.clear();
+    }
+
+    String grouped(PDPage page) throws IOException {
+      return group(page, runs);
     }
   }
 
   private static final class Run {
-    int page, dir;
+    int dir;
     String text;
     float x, y, rawX, rawY;
 
-    Run(int page, String text, TextPosition p) {
-      this.page = page;
+    Run(String text, TextPosition p) {
       this.text = text;
       x = p.getXDirAdj();
       y = p.getYDirAdj();

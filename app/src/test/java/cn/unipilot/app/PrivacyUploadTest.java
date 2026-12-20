@@ -145,8 +145,10 @@ public class PrivacyUploadTest {
 
   @Test
   @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  @Config(shadows = {AndroidFlowTest.EphemeralKey.class, OcrFlowTest.Reader.class})
   public void imageMustBeAcknowledgedAndOnlyPaintedPixelsAreExported() throws Exception {
     try (var controller = Robolectric.buildActivity(Activity.class).setup()) {
+      new Settings(controller.get()).set(PrivateTerms.KEY, "私密代号");
       Bitmap input = Bitmap.createBitmap(240, 240, Bitmap.Config.ARGB_8888);
       input.eraseColor(Color.WHITE);
       ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -161,6 +163,16 @@ public class PrivacyUploadTest {
       JsonArray content = new JsonArray();
       content.add(part);
       msg.getAsJsonArray("messages").get(1).getAsJsonObject().add("content", content);
+      OcrFlowTest.Reader.fail = true;
+      try {
+        Future<JsonObject> failed =
+            UniPilotApp.WORK.submit(() -> UploadReview.approve("https://example.org", msg));
+        assertTrue(
+            assertThrows(ExecutionException.class, () -> failed.get(5, TimeUnit.SECONDS)).getCause()
+                instanceof LocalOcr.Failure);
+      } finally {
+        OcrFlowTest.Reader.fail = false;
+      }
       Future<JsonObject> output =
           UniPilotApp.WORK.submit(() -> UploadReview.approve("https://example.org", msg));
       AlertDialog d = waitReview();
@@ -193,7 +205,9 @@ public class PrivacyUploadTest {
               .getAsString();
       byte[] bytes = Base64.decode(image.split(",")[1], Base64.NO_WRAP);
       Bitmap reviewed = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
-      assertTrue(Color.red(reviewed.getPixel(120, 120)) < 40);
+      for (int y : new int[] {30, 75, 165, 120})
+        assertTrue("expected opaque mask at " + y, Color.red(reviewed.getPixel(120, y)) < 40);
+      assertTrue(Color.red(reviewed.getPixel(120, 200)) > 220);
       assertTrue(Color.red(reviewed.getPixel(5, 5)) > 220);
     }
   }
