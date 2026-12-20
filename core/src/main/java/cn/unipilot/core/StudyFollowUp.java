@@ -9,7 +9,7 @@ import java.util.regex.*;
 public final class StudyFollowUp {
   public String message, eventId;
   public int minutes;
-  public boolean pending;
+  public boolean pending, finished;
   public long from, version;
   private final List<String> choices = new ArrayList<>();
   private String report;
@@ -42,13 +42,6 @@ public final class StudyFollowUp {
 
   private static int remaining(Event e, String text) {
     int planned = (int) (e.end - e.start);
-    Matcher fraction = FRACTION.matcher(text);
-    if (fraction.find() && !text.matches(".*(?:还差|还剩).*(?:分钟|小时).*")) {
-      int percent = Integer.parseInt(fraction.group(1));
-      if (percent > 100) return 0;
-      if (!fraction.group().startsWith("还")) percent = 100 - percent;
-      return (planned * percent + 99) / 100;
-    }
     Matcher left = LEFT.matcher(text);
     if (left.find()) text = text.substring(left.end());
     if (text.matches(".*(一半|半份).*")) return (planned + 1) / 2;
@@ -62,7 +55,22 @@ public final class StudyFollowUp {
     if (!eligible(event, now)) return new StudyFollowUp("这个时段已变化，请到任务页重新选择。");
     StudyFollowUp result = select(event);
     result.from = from;
-    result.minutes = remaining(event, text);
+    Matcher fraction = FRACTION.matcher(text);
+    if (fraction.find() && !text.matches(".*(?:还差|还剩).*(?:分钟|小时).*")) {
+      int percent = Integer.parseInt(fraction.group(1));
+      if (percent > 100) {
+        result.message = "进度需要在 0% 到 100% 之间。也可以直接说还差多少分钟。";
+        return result;
+      }
+      if (percent == (fraction.group().startsWith("还") ? 0 : 100)) {
+        result.pending = false;
+        result.finished = true;
+        result.message = "看来「" + event.title + "」已经做完了。要标记完成吗？";
+        return result;
+      }
+      if (!fraction.group().startsWith("还")) percent = 100 - percent;
+      result.minutes = (int) (((event.end - event.start) * percent + 99) / 100);
+    } else result.minutes = remaining(event, text);
     if (result.minutes > 0) {
       result.pending = false;
       result.message = "我会为「" + event.title + "」补排剩余的 " + result.minutes + " 分钟。";

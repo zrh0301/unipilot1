@@ -409,6 +409,11 @@ final class SecretaryController {
     reviewError = "";
     memory.selectedFrom = memory.selectedUntil = 0;
     memory.followUp = progress.pending || progress.minutes > 0 ? progress : null;
+    if (progress.finished) {
+      Event completed = state.event(progress.eventId);
+      if (completed != null && completed.version == progress.version)
+        changes.choices.put("标记完成", () -> change(completed, true, true));
+    }
     if (progress.pending || progress.minutes == 0) {
       message(progress.message, true);
       persist();
@@ -1459,6 +1464,10 @@ final class SecretaryController {
   }
 
   void change(Event event, boolean done) {
+    change(event, done, false);
+  }
+
+  private void change(Event event, boolean done, boolean acknowledge) {
     if (busy) return;
     Event due = checkIn();
     boolean completedCheck = done && due != null && event.id.equals(due.id);
@@ -1485,7 +1494,7 @@ final class SecretaryController {
                 () -> {
                   state = changed;
                   busy = false;
-                  if (completedCheck) localMessage("好，已记下「" + event.title + "」完成了。");
+                  if (acknowledge || completedCheck) localMessage("好，已记下「" + event.title + "」完成了。");
                   else emit();
                 });
           } catch (Exception ex) {

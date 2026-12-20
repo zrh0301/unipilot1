@@ -213,6 +213,7 @@ public class SecretaryExperienceTest {
         assertTrue(contains(root, "1 项已到结束时间"));
         button(root, extended ? "读论文完成了60%" : "读论文还剩25%").performClick();
         assertTrue(contains(root, extended ? "36 分钟" : "8 分钟"));
+        assertTrue(contains(root, "19:00"));
         assertFalse(contains(root, "13800000000"));
         if (extended) captureView(root, "showcase-summary");
         button(root, extended ? "重新体验" : "结束演示").performClick();
@@ -224,5 +225,31 @@ public class SecretaryExperienceTest {
       assertTrue(actual.alarms.isEmpty());
       assertTrue(load().profile.topics.isEmpty());
     }
+  }
+
+  @Test
+  public void fullProgressRequestsCompletionInsteadOfRescheduling() throws Exception {
+    long now = Time.now();
+    Model.Event past = new Model.Event("read", "读论文", "", now - 65, now - 5, 0, 0);
+    past.origin = new Model.Origin();
+    past.origin.source = "秘书对话";
+    past.origin.group = "reading";
+    background(
+        () -> {
+          Repository repo = Repository.get(context);
+          Model.State state = repo.load();
+          state.events.add(past);
+          repo.save(state, state.revision, false);
+          return null;
+        });
+    SecretaryController c = load();
+    tell(c, "读论文完成了100%");
+    assertNull(c.memory.followUp);
+    assertFalse(c.state.event("read").done);
+    assertTrue(c.changes.choices.containsKey("标记完成"));
+    c.changes.choose("标记完成");
+    until("标记完成", () -> !c.busy);
+    assertTrue(c.state.event("read").done);
+    assertTrue(ModelTransport.requests.isEmpty());
   }
 }

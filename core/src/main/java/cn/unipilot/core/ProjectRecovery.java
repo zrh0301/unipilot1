@@ -63,6 +63,23 @@ final class ProjectRecovery {
             + "确认后更新原安排和提醒。";
   }
 
+  /** Prefer the user's usual time on the earliest feasible day, without moving a successor. */
+  private List<Window> preferTime(List<Window> slots, Event e, long need, int travel) {
+    if (profile.preferred(e.title).isEmpty()) return slots;
+    java.time.LocalDate first = null;
+    for (Window gap : slots) {
+      if (gap.minutes() < need + travel) continue;
+      java.time.LocalDate date = java.time.LocalDate.parse(Time.format(gap.start).substring(0, 10));
+      if (first != null && !date.equals(first)) break;
+      first = date;
+      Window preferred =
+          profile.preferredWindow(date, e.title, new Window(gap.start + travel, gap.end));
+      if (preferred != null && preferred.minutes() >= need)
+        return Collections.singletonList(new Window(preferred.start - travel, preferred.end));
+    }
+    return slots;
+  }
+
   private boolean place(State work, List<Event> chain, int remaining, long now, boolean split) {
     long cursor = earliest;
     for (Event e : chain) {
@@ -78,7 +95,9 @@ final class ProjectRecovery {
           ProjectPlanner.studyWindows(
               work, from, e.origin.deadline > 0 ? e.origin.deadline : now + 7 * 1440, profile);
       boolean first = true;
-      for (Window free : ScheduleRules.free(work, windows, e)) {
+      List<Window> slots = ScheduleRules.free(work, windows, e);
+      if (!split && chain.size() == 1) slots = preferTime(slots, e, need, travel);
+      for (Window free : slots) {
         long capacity = free.minutes() - travel;
         if (capacity <= 0 || (!split && capacity < need)) continue;
         Event part = e.copy();

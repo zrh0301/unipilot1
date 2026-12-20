@@ -105,4 +105,22 @@ public class SecretaryExperienceTest {
     assertEquals(12, StudyFollowUp.respond(s, null, "写论文完成了60%", now + 240).minutes);
     assertEquals(8, StudyFollowUp.respond(s, null, "写论文还剩25%", now + 240).minutes);
   }
+
+  @Test
+  public void recoveryPrefersFamiliarHoursOnTheFirstFeasibleDay() {
+    State state = new State();
+    Event e = session("读论文", now + 60, false);
+    state.events.add(e);
+    SecretaryProfile p = new SecretaryProfile();
+    p.remember("我喜欢晚上读论文");
+    long nextDay = Time.at(date.plusDays(1), 0, 0);
+    Batch proposal = Secretary.resume(state, e.id, 36, nextDay, now + 120, p);
+    assertEquals(nextDay + 19 * 60, proposal.entries().get(0).start);
+    assertEquals(nextDay + 19 * 60 + 36, proposal.commit(state, now + 120).event(e.id).end);
+    e.origin.deadline = nextDay + 18 * 60;
+    Batch tight = Secretary.resume(state, e.id, 36, nextDay, now + 120, p);
+    assertTrue(tight.entries().get(0).end <= e.origin.deadline);
+    assertTrue(StudyFollowUp.respond(state, null, "读论文还剩0%", now + 120).finished);
+    assertTrue(StudyFollowUp.respond(state, null, "读论文完成了110%", now + 120).pending);
+  }
 }
