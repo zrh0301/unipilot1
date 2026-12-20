@@ -37,7 +37,7 @@ final class ProfileDialog {
     a.text(box, "只在本机加密保存，清空聊天后仍保留。指定时间优先，偏好用于安排新草稿。", 14, a.ink, false);
     EditText start = field(a, box, "灵活安排从", SecretaryProfile.clock(p.first), false);
     EditText end = field(a, box, "到", SecretaryProfile.clock(p.last), false);
-    EditText lead = field(a, box, "默认提前提醒（分钟）", "" + p.lead, false);
+    EditText lead = field(a, box, "默认提前提醒（分钟）", Integer.toString(p.lead), false);
     EditText lines = field(a, box, "时间偏好和备忘 · 每行一条，删行即可忘记", p.lines(), true);
     lines.setHint("晚上读论文\n上午学数学\n目标是完成毕业设计");
     a.text(box, "也可以说“记住，我喜欢晚上读论文”。其他备忘只供查看，不作为排程规则。", 13, a.green, false);
@@ -51,15 +51,16 @@ final class ProfileDialog {
             .create();
     d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
     d.show();
-    d.getButton(-3)
+    d.getButton(AlertDialog.BUTTON_NEUTRAL)
         .setOnClickListener(
             v -> {
-              start.setText("08:00");
-              end.setText("22:00");
-              lead.setText("5");
-              lines.setText("");
+              SecretaryProfile defaults = new SecretaryProfile();
+              start.setText(SecretaryProfile.clock(defaults.first));
+              end.setText(SecretaryProfile.clock(defaults.last));
+              lead.setText(Integer.toString(defaults.lead));
+              lines.setText(defaults.lines());
             });
-    d.getButton(-1)
+    d.getButton(AlertDialog.BUTTON_POSITIVE)
         .setOnClickListener(
             v -> {
               try {

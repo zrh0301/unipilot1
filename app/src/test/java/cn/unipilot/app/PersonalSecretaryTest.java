@@ -345,4 +345,29 @@ public class PersonalSecretaryTest {
       assertEquals(1, ModelTransport.requests.size());
     }
   }
+
+  @Test
+  public void preferenceDialogResetsAllFieldsUsingTheSchedulingDefaults() throws Exception {
+    try (var screen = Robolectric.buildActivity(MainActivity.class).setup()) {
+      MainActivity a = screen.get();
+      android.view.View root = a.findViewById(android.R.id.content);
+      until("快捷入口", () -> button(root, "我的偏好") != null);
+      button(root, "我的偏好").performClick();
+      android.app.AlertDialog editor =
+          org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+      java.util.List<android.widget.EditText> fields =
+          all(editor.getWindow().getDecorView(), android.widget.EditText.class);
+      fields.get(0).setText("09:30");
+      fields.get(1).setText("20:45");
+      fields.get(2).setText("20");
+      fields.get(3).setText("晚上读论文");
+      editor.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).performClick();
+      SecretaryProfile defaults = new SecretaryProfile();
+      assertEquals(SecretaryProfile.clock(defaults.first), fields.get(0).getText().toString());
+      assertEquals(SecretaryProfile.clock(defaults.last), fields.get(1).getText().toString());
+      assertEquals(Integer.toString(defaults.lead), fields.get(2).getText().toString());
+      assertEquals("", fields.get(3).getText().toString());
+      editor.dismiss();
+    }
+  }
 }
