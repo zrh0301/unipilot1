@@ -588,6 +588,22 @@ public class MainActivity extends Activity {
           proposalCard(draft);
         }
       }
+      if (!controller.review.isEmpty()) {
+        String warning =
+            PlanReasons.overload(
+                controller.state, controller.batch, controller.batch.entries(), controller.profile);
+        if (!warning.isEmpty()) text(ui.chatMessages, warning, 14, Color.rgb(159, 76, 34), true);
+        button(
+            ui.chatMessages,
+            "为什么这样排",
+            () ->
+                new AlertDialog.Builder(this)
+                    .setTitle("安排依据")
+                    .setMessage(controller.explanation())
+                    .setPositiveButton("知道了", null)
+                    .show(),
+            false);
+      }
       if (!controller.reviewError.isEmpty())
         text(ui.chatMessages, controller.reviewError, 14, Color.rgb(170, 50, 40), false);
       if (controller.batch.originalEdit() != null) {
@@ -721,11 +737,14 @@ public class MainActivity extends Activity {
     Origin info = steps.get(0).original.origin;
     if (info.exam || ProjectPlanner.isExam(info.project)) {
       long slack = deadline - finish;
+      int reserve = controller.profile.examBufferHours;
       text(
           box,
-          slack >= 1440 ? "考前机动期约 " + slack / 1440 + " 天（含已有日程）" : "考前机动不足 24 小时，建议核对复习量。",
+          slack >= reserve * 60L
+              ? "考前机动期约 " + (slack >= 1440 ? slack / 1440 + " 天" : slack / 60 + " 小时") + "（含已有日程）"
+              : "考前机动不足 " + reserve + " 小时，建议核对复习量。",
           13,
-          slack >= 1440 ? green : Color.rgb(159, 76, 34),
+          slack >= reserve * 60L ? green : Color.rgb(159, 76, 34),
           true);
     }
     text(box, "按内容与空档安排，预留用餐、任务切换和课程通勤。", 13, Color.GRAY, false);

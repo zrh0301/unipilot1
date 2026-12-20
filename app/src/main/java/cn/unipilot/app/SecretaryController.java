@@ -427,6 +427,17 @@ final class SecretaryController {
     return true;
   }
 
+  String explanation() {
+    if (batch == null) return "先告诉我要安排什么，有草稿后我就能解释取舍。";
+    try {
+      List<Event> proposed = new ArrayList<>();
+      for (ScheduleForm.Draft draft : review) proposed.add(draft.read());
+      return PlanReasons.explain(state, batch, proposed, profile, Time.now());
+    } catch (IllegalArgumentException ex) {
+      return ex.getMessage();
+    }
+  }
+
   Dialogue.Question question() {
     if (busy
         || loading
@@ -455,6 +466,11 @@ final class SecretaryController {
     memory.input = "";
     if (retryImage == null && personalCommand(value, turn)) return;
     if (retryImage == null) {
+      if (value.matches("(?:你)?(?:为什么这么排|为什么这样排|为什么这样安排|为什么选这个时间|排程依据|解释一下安排|为什么这么安排)[呢？?。！!]*")) {
+        turn.localOnly = true;
+        localMessage(explanation());
+        return;
+      }
       String quick = Dialogue.local(value, state, profile, Time.now());
       if (quick != null) {
         turn.localOnly = true;

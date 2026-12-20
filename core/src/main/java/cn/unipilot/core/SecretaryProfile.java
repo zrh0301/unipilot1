@@ -8,6 +8,7 @@ import java.util.regex.*;
 /** User-authored preferences. Never attach this object or its notes to a model request. */
 public final class SecretaryProfile {
   public int tone;
+  public int dailyMinutes = 180, examBufferHours = 24;
   public int first = 480, last = 1320, lead = Model.DEFAULT_LEAD;
   public Map<String, String> topics = new LinkedHashMap<>();
   public List<String> notes = new ArrayList<>();
@@ -43,7 +44,11 @@ public final class SecretaryProfile {
         + hours()
         + "，默认提前 "
         + lead
-        + " 分钟提醒。"
+        + " 分钟提醒。分日任务每天合计以 "
+        + dailyMinutes
+        + " 分钟为目标，考前尽量预留 "
+        + examBufferHours
+        + " 小时。"
         + (lines().isEmpty() ? "" : "\n" + lines());
   }
 

@@ -8,8 +8,6 @@ import java.util.*;
 public final class ProjectPlanner {
   private ProjectPlanner() {}
 
-  private static final int DAILY_MINUTES = 180;
-
   public static boolean isExam(String title) {
     return title != null && title.matches(".*(复习|考试|期末|期中|备考|应试|考研|考前|四六级).*");
   }
@@ -126,6 +124,7 @@ public final class ProjectPlanner {
   }
 
   private static List<Step> steps(Secretary.Item i) {
+    int target = i.profile.dailyMinutes;
     List<String> labels = stages(i);
     List<Step> result = new ArrayList<>();
     boolean timed =
@@ -138,11 +137,11 @@ public final class ProjectPlanner {
         timed
             ? labels.size()
             : Math.max(
-                (i.minutes + DAILY_MINUTES - 1) / DAILY_MINUTES,
-                i.steps.isEmpty() && i.minutes <= DAILY_MINUTES
+                (i.minutes + target - 1) / target,
+                i.steps.isEmpty() && i.minutes <= target
                     ? 1
                     : Math.min(labels.size(), Math.max(1, i.minutes / 25)));
-    int capacity = DAILY_MINUTES;
+    int capacity = target;
     for (int n = 0; n < count; n++) {
       int first = n * labels.size() / count;
       int after = Math.max(first + 1, (n + 1) * labels.size() / count);
@@ -151,7 +150,7 @@ public final class ProjectPlanner {
       int minutes =
           timed ? i.stepMinutes.get(n) : (n + 1) * i.minutes / count - n * i.minutes / count;
       // Keep short topics intact. Only a longer chapter can span two study days by design.
-      if (capacity < 25 || minutes <= DAILY_MINUTES && minutes > capacity) capacity = DAILY_MINUTES;
+      if (capacity < 25 || minutes <= target && minutes > capacity) capacity = target;
       while (minutes > 0) {
         int length = Math.min(minutes, capacity);
         if (minutes > length && minutes - length < 25) length = minutes / 2;
@@ -159,22 +158,28 @@ public final class ProjectPlanner {
         if (previous != null
             && previous.label.equals(label)
             && previous.period.equals(period)
-            && previous.minutes + length <= DAILY_MINUTES) {
+            && previous.minutes + length <= target) {
           result.set(result.size() - 1, new Step(label, period, previous.minutes + length));
         } else result.add(new Step(label, period, length));
         minutes -= length;
-        capacity = minutes > 0 ? DAILY_MINUTES : capacity - length;
+        capacity = minutes > 0 ? target : capacity - length;
       }
     }
     return result;
   }
 
   private static Window fitPeriod(
-      List<Window> free, long from, int minutes, int travel, String period) {
+      List<Window> free,
+      long from,
+      int minutes,
+      int travel,
+      String period,
+      Map<LocalDate, Integer> load,
+      int limit) {
     for (Window window : free) {
       long start = Math.max(window.start, from) + travel;
       long end = window.end;
-      if (start + minutes > end) continue;
+      if (start + minutes > end || load.getOrDefault(date(start), 0) + minutes > limit) continue;
       if (!"any".equals(period)) {
         LocalDate day = date(window.start);
         int hour = "morning".equals(period) ? 8 : "afternoon".equals(period) ? 14 : 19;
@@ -188,31 +193,35 @@ public final class ProjectPlanner {
   }
 
   private static boolean fitWhole(
-      List<Step> work, List<Window> free, int travel, int dailyLimit, boolean preferPeriods) {
-    long from = Long.MIN_VALUE, tomorrow = Long.MIN_VALUE;
-    int used = 0;
+      List<Step> work,
+      List<Window> free,
+      int travel,
+      int dailyLimit,
+      boolean preferPeriods,
+      Map<LocalDate, Integer> existing) {
+    Map<LocalDate, Integer> load = new HashMap<>(existing);
+    long from = Long.MIN_VALUE;
     for (Step step : work) {
-      if (used + step.minutes > dailyLimit) from = tomorrow;
       Window slot =
           preferPeriods && !"any".equals(step.period)
-              ? fitPeriod(free, from, step.minutes, travel, step.period)
+              ? fitPeriod(free, from, step.minutes, travel, step.period, load, dailyLimit)
               : null;
-      if (slot == null) slot = fitPeriod(free, from, step.minutes, travel, "any");
+      if (slot == null) slot = fitPeriod(free, from, step.minutes, travel, "any", load, dailyLimit);
       if (slot == null) return false;
-      if (slot.start >= tomorrow) {
-        tomorrow = Time.at(date(slot.start).plusDays(1), 0, 0);
-        used = 0;
-      }
       step.slot = slot;
       from = slot.end;
-      used += step.minutes;
+      load.merge(date(slot.start), step.minutes, Integer::sum);
     }
     return true;
   }
 
   // If no sequence of whole steps fits, consume smaller gaps in the original topic order.
   private static List<Step> fragments(
-      List<Step> work, List<Window> free, Secretary.Item item, int dailyLimit) {
+      List<Step> work,
+      List<Window> free,
+      Secretary.Item item,
+      int dailyLimit,
+      Map<LocalDate, Integer> existing) {
     List<Step> result = new ArrayList<>();
     int index = 0, need = item.minutes, remaining = work.get(0).minutes;
     long tomorrow = Long.MIN_VALUE;
@@ -220,7 +229,7 @@ public final class ProjectPlanner {
     for (Window gap : free) {
       if (gap.start >= tomorrow) {
         tomorrow = Time.at(date(gap.start).plusDays(1), 0, 0);
-        used = 0;
+        used = existing.getOrDefault(date(gap.start), 0);
       }
       long start = gap.start + item.travel;
       while (start < gap.end && used < dailyLimit) {
@@ -237,28 +246,47 @@ public final class ProjectPlanner {
         if (remaining == 0) remaining = work.get(++index).minutes;
       }
     }
-    if (dailyLimit == DAILY_MINUTES) return null;
+    if (dailyLimit != Integer.MAX_VALUE) return null;
     throw new IllegalArgumentException(
         "「" + item.title + "」截止前还缺 " + need + " 分钟（已预留用餐、任务切换和课程通勤），请调整截止时间、可用时段或剩余用时。");
   }
 
-  private static List<Step> arrange(Secretary.Item item, List<Window> free, long deadline) {
-    List<Step> work = steps(item);
-    List<List<Window>> horizons = new ArrayList<>();
-    if (item.exam || isExam(item.title))
-      horizons.add(Intervals.clip(free, Long.MIN_VALUE, deadline - 1440));
-    horizons.add(free);
-    for (int limit : new int[] {DAILY_MINUTES, Integer.MAX_VALUE}) {
-      for (List<Window> slots : horizons) {
-        if (fitWhole(work, slots, item.travel, limit, true)
-            || fitWhole(work, slots, item.travel, limit, false)) return work;
+  static Map<LocalDate, Integer> projectLoad(Collection<Event> events) {
+    Map<LocalDate, Integer> result = new TreeMap<>();
+    for (Event e : events)
+      if (!e.cancelled && e.origin != null && e.origin.projectTask) {
+        long from = e.start;
+        while (from < e.end) {
+          LocalDate day = date(from);
+          long until = Math.min(e.end, Time.at(day.plusDays(1), 0, 0));
+          result.merge(day, (int) (until - from), Integer::sum);
+          from = until;
+        }
       }
+    return result;
+  }
+
+  private static List<Step> arrange(
+      State state, Secretary.Item item, List<Window> free, long deadline) {
+    List<Step> work = steps(item);
+    Map<LocalDate, Integer> existing = projectLoad(state.events);
+    List<List<Window>> horizons = new ArrayList<>();
+    if ((item.exam || isExam(item.title)) && item.profile.examBufferHours > 0)
+      horizons.add(
+          Intervals.clip(free, Long.MIN_VALUE, deadline - item.profile.examBufferHours * 60L));
+    horizons.add(free);
+    for (int limit : new int[] {item.profile.dailyMinutes, Integer.MAX_VALUE}) {
+      for (List<Window> slots : horizons) {
+        if (fitWhole(work, slots, item.travel, limit, true, existing)
+            || fitWhole(work, slots, item.travel, limit, false, existing)) return work;
+      }
+      if (limit != Integer.MAX_VALUE)
+        for (List<Window> slots : horizons) {
+          List<Step> partial = fragments(work, slots, item, limit, existing);
+          if (partial != null && partial.size() <= 120) return partial;
+        }
     }
-    for (List<Window> slots : horizons) {
-      List<Step> partial = fragments(work, slots, item, DAILY_MINUTES);
-      if (partial != null) return partial;
-    }
-    return fragments(work, free, item, Integer.MAX_VALUE);
+    return fragments(work, free, item, Integer.MAX_VALUE, existing);
   }
 
   static List<Window> studyWindows(State state, long start, long end) {
@@ -302,7 +330,7 @@ public final class ProjectPlanner {
     List<Window> open = studyWindows(state, start, end, i.profile);
     Event context = new Event("", i.title, i.place, 0, 1, i.travel, 0);
     List<Window> free = ScheduleRules.free(state, open, context);
-    List<Step> chosen = arrange(i, free, deadline);
+    List<Step> chosen = arrange(state, i, free, deadline);
     if (chosen.size() > 120) throw new IllegalArgumentException("计划超过 120 个时段，请分阶段规划。");
     String group = UUID.randomUUID().toString();
     List<Event> events = new ArrayList<>();

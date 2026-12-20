@@ -26,6 +26,17 @@ final class ProfileDialog {
     return f;
   }
 
+  private static Spinner options(
+      MainActivity a, LinearLayout box, String label, String[] choices, int selected) {
+    a.text(box, label, 14, a.green, true);
+    Spinner picker = new Spinner(a);
+    picker.setAdapter(
+        new ArrayAdapter<>(a, android.R.layout.simple_spinner_dropdown_item, choices));
+    picker.setSelection(selected);
+    box.addView(picker, -1, a.dp(48));
+    return picker;
+  }
+
   static void open(MainActivity a, SecretaryController controller) {
     if (controller.busy || controller.loading) return;
     SecretaryProfile p = controller.profile;
@@ -35,13 +46,21 @@ final class ProfileDialog {
     box.setPadding(a.dp(22), a.dp(8), a.dp(22), a.dp(12));
     scroll.addView(box);
     a.text(box, "只在本机加密保存，清空聊天后仍保留。指定时间优先，偏好用于安排新草稿。", 14, a.ink, false);
-    a.text(box, "说话方式", 14, a.green, true);
-    Spinner tone = new Spinner(a);
-    tone.setAdapter(
-        new ArrayAdapter<>(
-            a, android.R.layout.simple_spinner_dropdown_item, new String[] {"自然", "简洁", "温和"}));
-    tone.setSelection(p.tone);
-    box.addView(tone, -1, a.dp(48));
+    Spinner tone = options(a, box, "说话方式", new String[] {"自然", "简洁", "温和"}, p.tone);
+    Spinner load =
+        options(
+            a,
+            box,
+            "每天分日任务总量（尽量控制）",
+            new String[] {"1 小时", "2 小时", "3 小时", "4 小时", "5 小时", "6 小时"},
+            p.dailyMinutes / 60 - 1);
+    Spinner reserve =
+        options(
+            a,
+            box,
+            "考前机动时间（含已有日程）",
+            new String[] {"不预留", "12 小时", "24 小时", "36 小时", "48 小时"},
+            p.examBufferHours / 12);
     EditText start = field(a, box, "灵活安排从", SecretaryProfile.clock(p.first), false);
     EditText end = field(a, box, "到", SecretaryProfile.clock(p.last), false);
     EditText lead = field(a, box, "默认提前提醒（分钟）", Integer.toString(p.lead), false);
@@ -63,6 +82,8 @@ final class ProfileDialog {
             v -> {
               SecretaryProfile defaults = new SecretaryProfile();
               tone.setSelection(0);
+              load.setSelection(defaults.dailyMinutes / 60 - 1);
+              reserve.setSelection(defaults.examBufferHours / 12);
               start.setText(SecretaryProfile.clock(defaults.first));
               end.setText(SecretaryProfile.clock(defaults.last));
               lead.setText(String.format(java.util.Locale.ROOT, "%d", defaults.lead));
@@ -79,6 +100,8 @@ final class ProfileDialog {
                         lead.getText().toString().trim(),
                         lines.getText().toString());
                 updated.tone = tone.getSelectedItemPosition();
+                updated.dailyMinutes = (load.getSelectedItemPosition() + 1) * 60;
+                updated.examBufferHours = reserve.getSelectedItemPosition() * 12;
                 controller.saveProfile(updated, "");
                 d.dismiss();
               } catch (IllegalArgumentException ex) {
