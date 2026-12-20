@@ -43,39 +43,22 @@ public final class Replanning {
 
   // Handle only unambiguous corrections to one draft. Questions and compound requests go to chat.
   public static Item adjust(Item item, String message, long now, long proposedStart) {
-    if (item.longTerm) return null;
-    String value = message.replaceAll("\\s+", "").replaceFirst("[。！!]+$", "");
-    Matcher length =
-        Pattern.compile("^(改成|改为|缩短到|缩短为|只要|延长到|推迟|延后|提前)(" + DURATION + ")$").matcher(value);
-    Matcher clock =
-        Pattern.compile("^(?:时间)?(?:改到|改成|改为|换到|换成|推迟到|挪到|提前到)((?:今天|明天|后天)?" + CLOCK + ")(?:开始)?$")
-            .matcher(value);
-    if (!length.matches() && !clock.matches()) return null;
-    Item changed = copy(item);
-    long base =
-        proposedStart > 0 ? proposedStart : item.start.isEmpty() ? 0 : Time.parse(item.start);
-    long start;
-    if (length.matches()) {
-      int minutes = ChineseTime.duration(length.group(2));
-      if (minutes <= 0 || minutes > 1440) return null;
-      if (!length.group(1).matches("提前|推迟|延后")) {
-        changed.minutes = minutes;
-        if (base > 0) changed.start = Time.format(base);
-        return changed;
-      }
-      if (base == 0) return null;
-      start = base + (length.group(1).equals("提前") ? -minutes : minutes);
-    } else {
-      LocalDate previous =
-          base > 0 ? date(base) : item.date.isEmpty() ? date(now) : LocalDate.parse(item.date);
-      ChineseTime.Parsed parsed = ChineseTime.parse(clock.group(1), date(now), previous, true);
-      if (parsed.uncertain || parsed.times.size() != 1) return null;
-      start = parsed.times.get(0);
+    Correction correction = Correction.parse(message);
+    if (correction == null
+        || correction.remove
+        || correction.needsDelay()
+        || !correction.matches(item.title)
+        || item.longTerm) return null;
+    Item base = copy(item);
+    if (proposedStart > 0) {
+      base.start = Time.format(proposedStart);
+      base.date = base.start.substring(0, 10);
     }
-    changed.start = Time.format(start);
-    changed.date = date(start).toString();
-    changed.from = changed.until = "";
-    return changed;
+    try {
+      return correction.apply(base, now);
+    } catch (IllegalArgumentException ex) {
+      return null;
+    }
   }
 
   /** A precise, single, timed request can still be drafted without model credentials. */

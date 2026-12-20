@@ -10,6 +10,60 @@ final class SecretaryCloud {
 
   private SecretaryCloud() {}
 
+  private static String pending(List<Secretary.Item> tasks) {
+    Gson json = new Gson();
+    JsonArray safe = new JsonArray();
+    for (Secretary.Item item : tasks) {
+      JsonObject fields = json.toJsonTree(item).getAsJsonObject();
+      fields.remove("localFields");
+      fields.remove("leadSpecified");
+      if (!item.leadSpecified) fields.remove("lead");
+      for (String key : item.localFields) fields.remove(key);
+      if (item.localFields.contains("title"))
+        fields.addProperty("title", "本机事项" + (safe.size() + 1));
+      safe.add(fields);
+    }
+    return PrivacyFilter.mask(safe.toString());
+  }
+
+  static void retainCardEdits(Secretary.Memory memory, List<Secretary.Item> next) {
+    List<Secretary.Item> previous = memory.pending;
+    if (previous.isEmpty()) return;
+    String latest =
+        memory.messages.isEmpty() ? "" : memory.messages.get(memory.messages.size() - 1).text;
+    // An explicit addition must not resurrect earlier values or drop unchanged tasks.
+    if (latest.matches("^(?:再|另外|顺便)(?:帮我)?(?:加|安排|添加|增加|放入|排上).*")
+        && !latest.matches(".*(?:取消|删除|改到|改成|调整|推迟|提前到).*")) {
+      Map<String, Secretary.Item> combined = new LinkedHashMap<>();
+      for (Secretary.Item item : previous) combined.put(item.id, item);
+      for (Secretary.Item item : next) combined.putIfAbsent(item.id, item);
+      if (combined.size() > 12) throw new IllegalArgumentException("一次最多安排十二件，请先确认这批草稿。");
+      next.clear();
+      next.addAll(combined.values());
+      return;
+    }
+    for (Secretary.Item item : next)
+      for (Secretary.Item prior : previous) {
+        if (!item.id.equals(prior.id) || prior.localFields.isEmpty()) continue;
+        Set<String> fields = prior.localFields;
+        if (fields.contains("title")) item.title = prior.title;
+        if (fields.contains("place")) item.place = prior.place;
+        if (fields.contains("lead")) {
+          item.lead = prior.lead;
+          item.leadSpecified = true;
+        }
+        if (fields.contains("deadline")) item.deadline = prior.deadline;
+        if (fields.contains("minutes")) item.minutes = prior.minutes;
+        if (fields.contains("start")) {
+          item.start = prior.start;
+          item.date = prior.date;
+          item.from = prior.from;
+          item.until = prior.until;
+        }
+        item.localFields.addAll(fields);
+      }
+  }
+
   static JsonObject body(String model, Secretary.Memory memory, long now) {
     JsonObject body = new JsonObject();
     body.addProperty("model", model);
@@ -21,14 +75,10 @@ final class SecretaryCloud {
     String time = Time.format(now);
     system.addProperty(
         "content",
-        "你是用户亲切、可靠的大学生私人秘书，和用户自然聊天，帮他把学习和生活的事情安排妥当。"
-            + "用简洁中文回应，记住前文，用户补一句时合并已有信息，用户改口时修改相应任务，别反复让用户填表。"
-            + "以用户最后一次改口为准，保留未改的时长、截止和地点。改时间就替换旧时间，别重复新增同一件事。"
-            + "用户说换个时间或灵活安排时清空过时的 start，给出允许的范围，释放不再适用的选中空档。"
-            + "用户说优先某件事就先安排它。不要编造冲突或重复失败方案，空闲时间由手机核实。"
-            + "只有本人在手机上确认后才可取消或移动已保存事项，禁止声称已删除、改期或保存。"
-            + "可以闲聊、回答问题，也可以一次理解多件事情。只返回 JSON 对象，禁止调用工具或声称已执行操作。"
-            + "当前北京时间 "
+        "你是用户亲切、可靠的大学生私人秘书，和用户自然聊天，帮他把学习和生活的事情安排妥当。用简洁中文回应，记住前文，用户补一句时合并已有信息，用户改口时修改相应任务，别反复让用户填表。"
+            + "以本轮待安排数组和用户最新补充为准，不要从旧对话捡回已放弃的任务。指代不清时只追问要改哪一项。以用户最后一次改口为准，保留未改的时长、截止和地点。改时间就替换旧时间，别重复新增同一件事。用户说换个时间或灵活安排时清空过时的"
+            + " start，给出允许的范围，释放不再适用的选中空档。用户说优先某件事就先安排它。不要编造冲突或重复失败方案，空闲时间由手机核实。只有本人在手机上确认后才可取消或移动已保存事项，禁止声称已删除、改期或保存。可以闲聊、回答问题，也可以一次理解多件事情。只返回"
+            + " JSON 对象，禁止调用工具或声称已执行操作。当前北京时间 "
             + time
             + "，时区 Asia/Shanghai。明天、下周等都相对当前时间换成真实日期。手机在本地检查完整课表、已确认日程和天气，并最终选择具体空档。不同任务之间至少留10分钟（已有较长路程按实际保留，不重复叠加）；同一任务的子任务可连续。预留午餐12:00–13:00、晚餐18:00–19:00，工作、学习与其出行不能占用；用餐活动本身不受用餐保护限制。课程前后各留10分钟通勤，不要为了凑够工时忽略这些约束。你不需要完整私人日历。字段"
             + " reply 是直接给用户看的自然回复，不显示 JSON、API 或内部字段名。intent 为 chat 或 schedule。chat"
@@ -52,7 +102,7 @@ final class SecretaryCloud {
             + "，此时间前已确认的历史任务不要重复加入。"
             + (memory.conflict ? "上次草稿未通过手机日程检查。若用户要求调整，请依据最新要求改动冲突的时间，别重复原方案。只问尚不明确的条件。" : "")
             + PENDING
-            + PrivacyFilter.mask(new Gson().toJson(memory.pending))
+            + pending(memory.pending)
             + SLOT
             + (memory.selectedUntil > memory.selectedFrom
                 ? Time.format(memory.selectedFrom) + " 至 " + Time.format(memory.selectedUntil)

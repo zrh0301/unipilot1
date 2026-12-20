@@ -30,6 +30,7 @@ public final class Secretary {
     public StudyFollowUp followUp;
     public List<String> assumptions = new ArrayList<>();
     public long selectedFrom, selectedUntil, lastSavedAt;
+    public List<String> lastEventIds = new ArrayList<>();
     public boolean conflict;
     public String input = "";
   }
@@ -63,6 +64,8 @@ public final class Secretary {
     public transient String replaceId;
     public transient SecretaryProfile profile = new SecretaryProfile();
     public boolean leadSpecified;
+    // Preserve these fields across local retries and process recreation. They never enter prompts.
+    public Set<String> localFields = new HashSet<>();
 
     public int reminderMinutes() {
       return !leadSpecified && lead == Model.DEFAULT_LEAD ? profile.lead : lead;
@@ -160,8 +163,8 @@ public final class Secretary {
             if (sum != i.minutes || i.stepMinutes.size() != i.steps.size()) i.stepMinutes.clear();
           }
         }
-        i.lead = number(o, "lead", Model.DEFAULT_LEAD, 1, 180);
-        i.leadSpecified = o.has("lead") && !o.get("lead").isJsonNull();
+        i.leadSpecified = !string(o, "lead", "", 16).isEmpty();
+        if (i.leadSpecified) i.lead = number(o, "lead", Model.DEFAULT_LEAD, 1, 180);
         i.travel = number(o, "travel", 0, 0, 360);
         i.city = string(o, "city", "", 40);
         i.outdoor =
@@ -203,7 +206,16 @@ public final class Secretary {
     private final List<StudyPlanner.Plan> plans = new ArrayList<>();
     private final List<Event> projects = new ArrayList<>();
     private ProjectRecovery recovery;
-    private Event cancellation;
+    private Event cancellation, originalEdit;
+    private final Map<String, String> sourceIds = new HashMap<>();
+
+    public String sourceId(String eventId) {
+      return sourceIds.get(eventId);
+    }
+
+    public Event originalEdit() {
+      return originalEdit == null ? null : originalEdit.copy();
+    }
 
     public Event cancellation() {
       return cancellation == null ? null : cancellation.copy();
@@ -237,6 +249,14 @@ public final class Secretary {
         State current, List<Event> edited, Map<String, RainForecast> weather, long now) {
       if (isRecovery()) return recovery.commit(current, revision, edited, now);
       if (current.revision != revision) throw new IllegalStateException("日程已有变化，请重新规划。");
+      if (originalEdit != null) {
+        if (edited.size() != 1
+            || !originalEdit.id.equals(edited.get(0).id)
+            || originalEdit.version != edited.get(0).version
+            || originalEdit.end <= now
+            || edited.get(0).start <= now) throw new IllegalStateException("改期对象或时间已经变化，请再核对一次。");
+        return ScheduleEdits.update(current, edited.get(0), weather, now);
+      }
       if (cancellation != null) {
         if (edited.size() != entries().size()) throw new IllegalStateException("请重新核对所有安排。");
         current = without(current, cancellation, now);
@@ -256,6 +276,29 @@ public final class Secretary {
       for (StudyPlanner.Plan p : plans) next = StudyPlanner.commit(next, p, now);
       return next;
     }
+  }
+
+  /** In-place review retains provenance and identity. Approval checks the calendar again. */
+  public static Batch previewEdit(State state, Event proposed, long now) {
+    Event before = state.event(proposed.id);
+    if (before == null
+        || !before.active()
+        || before.version != proposed.version
+        || before.end <= now) throw new IllegalArgumentException("原安排已结束或有变化，请重新选择。");
+    if (ScheduleRules.course(before)
+        || before.origin != null
+            && (before.origin.projectTask || "多人出行".equals(before.origin.source)))
+      throw new IllegalArgumentException("课程、分日任务和同行安排请在对应详情里调整。");
+    Batch batch = new Batch(state.revision);
+    batch.originalEdit = before.copy();
+    batch.projects.add(proposed.copy());
+    if (proposed.start <= now) throw new IllegalArgumentException("这个时间已经过去了，想改到几点？");
+    if (before.origin == null || !before.origin.weather) batch.commit(state, now);
+    else {
+      String conflict = ScheduleRules.conflict(state, proposed);
+      if (!conflict.isEmpty()) throw new IllegalArgumentException("与" + conflict + "冲突，请换个时间。");
+    }
+    return batch;
   }
 
   public static Batch resume(State state, String eventId, int minutes, long from, long now) {
@@ -421,7 +464,10 @@ public final class Secretary {
       if (p == null) p = StudyPlanner.preview(working, r, forecast, now);
       working = StudyPlanner.commit(working, p, now);
       batch.plans.add(p);
-      if (forecast != null) for (Event e : p.entries()) batch.forecasts.put(e.id, forecast);
+      for (Event e : p.entries()) {
+        batch.sourceIds.put(e.id, i.id);
+        if (forecast != null) batch.forecasts.put(e.id, forecast);
+      }
     }
     return batch;
   }

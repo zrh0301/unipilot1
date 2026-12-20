@@ -19,6 +19,7 @@ final class SecretaryController {
   SecretaryProfile profile = new SecretaryProfile();
   CheckIns checks = new CheckIns();
   static final String PROFILE = "secretary-profile-v1";
+  final ChatChanges changes = new ChatChanges(this);
   Secretary.Batch batch;
   final List<Replanning.Option> options = new ArrayList<>();
   final List<Event> cancellationChoices = new ArrayList<>();
@@ -129,6 +130,8 @@ final class SecretaryController {
 
   void select(Window slot) {
     if (busy || loading) return;
+    changes.reset();
+    memory.lastEventIds.clear();
     batch = null;
     options.clear();
     cancellationChoices.clear();
@@ -158,6 +161,7 @@ final class SecretaryController {
 
   void clearSelection() {
     if (busy) return;
+    changes.reset();
     memory.selectedFrom = memory.selectedUntil = 0;
     batch = null;
     options.clear();
@@ -214,6 +218,8 @@ final class SecretaryController {
   }
 
   private void acceptDocument(String name, String content) {
+    changes.reset();
+    memory.lastEventIds.clear();
     busy = false;
     if (content.length() > 60000) {
       status = "";
@@ -246,6 +252,7 @@ final class SecretaryController {
         || !memory.pending.isEmpty()
         || memory.followUp != null
         || memory.document != null
+        || !changes.choices.isEmpty()
         || !cancellationChoices.isEmpty()
         || selected() != null
         || retryable) return null;
@@ -300,6 +307,8 @@ final class SecretaryController {
   }
 
   private void handleProgress(StudyFollowUp progress) {
+    changes.reset();
+    memory.lastEventIds.clear();
     retryable = false;
     batch = null;
     options.clear();
@@ -444,6 +453,7 @@ final class SecretaryController {
       else updateChecks(p -> p.dismiss(check, Time.now()));
       return;
     }
+    if (retryImage == null && memory.followUp == null && changes.handle(value, turn)) return;
     if ((batch != null || !options.isEmpty())
         && retryImage == null
         && value.matches("^(好|好的|可以|行|确认|确认安排|就这样|就这样安排|按这个安排|保存|保存日程)[吧啊呀。！!\\s]*$")) {
@@ -455,6 +465,11 @@ final class SecretaryController {
       if (batch.cancellation() != null) {
         turn.localOnly = true;
         localMessage("这次会取消已有日程，请在卡片上核对后点确认。");
+        return;
+      }
+      if (batch.originalEdit() != null) {
+        turn.localOnly = true;
+        localMessage("这会替换已经保存的日程，请核对卡片后点「确认改期」。");
         return;
       }
       turn.localOnly = batch.isRecovery();
@@ -476,38 +491,10 @@ final class SecretaryController {
           else localMessage("目前只有" + options.size() + "个备选时间，请点选一个。");
           return;
         }
-        if (memory.pending.size() == 1 && !memory.pending.get(0).longTerm) {
-          Secretary.Item task = memory.pending.get(0);
-          long start = review.size() == 1 ? review.get(0).original.start : 0;
-          Secretary.Item revised = Replanning.adjust(task, value, Time.now(), start);
-          if (revised != null) {
-            turn.localOnly = true;
-            if (!captureDraft()) return;
-            if (review.size() == 1)
-              revised = Replanning.adjust(task, value, Time.now(), Time.parse(task.start));
-            memory.pending.set(0, revised);
-            if (task.minutes != revised.minutes) memory.assumptions.clear();
-            if (!revised.start.isEmpty() && selected() != null) {
-              long t = Time.parse(revised.start);
-              if (t - revised.travel < memory.selectedFrom
-                  || t + revised.minutes > memory.selectedUntil)
-                memory.selectedFrom = memory.selectedUntil = 0;
-            }
-            request(true, false, batch == null ? null : batch.cancellation());
-            return;
-          }
-        }
         String title = Replanning.cancelTitle(value);
         if (!title.isEmpty()) {
           turn.localOnly = true;
           if (captureDraft()) proposeCancellation(title, value);
-          return;
-        }
-        if (batch != null
-            && batch.cancellation() != null
-            && value.matches("(取消|算了|保留原日程|别删了|不删了)[。！!]*")) {
-          turn.localOnly = true;
-          keepCalendar();
           return;
         }
         if (!memory.pending.isEmpty()
@@ -525,7 +512,13 @@ final class SecretaryController {
         return;
       }
     }
+    if (!captureDraft(true)) {
+      turn.localOnly = true;
+      return;
+    }
     memory.followUp = null;
+    changes.reset();
+    memory.lastEventIds.clear();
     persist();
     request(false);
   }
@@ -543,44 +536,64 @@ final class SecretaryController {
     emit();
   }
 
-  private void localMessage(String text) {
+  void localMessage(String text) {
     message(text, true);
     persist();
     emit();
   }
 
-  void keepCalendar() {
-    if (busy) return;
+  void discardProposal() {
+    changes.choices.clear();
     batch = null;
     options.clear();
     cancellationChoices.clear();
     review.clear();
     reviewError = "";
+  }
+
+  void keepCalendar() {
+    if (busy) return;
+    discardProposal();
     localMessage("好，我保留原日程。");
   }
 
   // A visible editable draft takes precedence over the model's older proposal.
-  private boolean captureDraft() {
-    if (review.size() != 1 || memory.pending.size() != 1 || memory.pending.get(0).longTerm)
-      return true;
+  boolean captureDraft() {
+    return captureDraft(false);
+  }
+
+  private boolean captureDraft(boolean onlyManual) {
+    if (batch == null || memory.pending.isEmpty()) return true;
+    Map<Secretary.Item, Event> visible = new LinkedHashMap<>();
     try {
-      Event e = review.get(0).read();
-      if (e.origin.lead == 0) throw new IllegalArgumentException("重新规划需至少提前 1 分钟提醒，保存前可再改为 0。");
-      Secretary.Item task = memory.pending.get(0);
-      task.title = e.title;
-      task.place = e.location;
-      task.lead = e.origin.lead;
-      task.leadSpecified = true;
-      task.minutes = (int) (e.end - e.start);
-      task.date = Time.format(e.start).substring(0, 10);
-      task.start = Time.format(e.start);
-      task.deadline = e.origin.deadline == 0 ? "" : Time.format(e.origin.deadline);
-      return true;
+      for (ScheduleForm.Draft draft : review) {
+        String source = batch.sourceId(draft.original.id);
+        if (source == null
+            || onlyManual && draft.values.equals(new ScheduleForm.Draft(draft.original).values))
+          continue;
+        Event e = draft.read();
+        if (e.origin.lead == 0) throw new IllegalArgumentException("重新规划需至少提前 1 分钟提醒，保存前可再改为 0。");
+        for (Secretary.Item item : memory.pending) if (source.equals(item.id)) visible.put(item, e);
+      }
     } catch (IllegalArgumentException ex) {
       reviewError = ex.getMessage();
       emit();
       return false;
     }
+    visible.forEach(
+        (task, e) -> {
+          Set<String> fields = task.localFields;
+          if (!task.title.equals(e.title)) fields.add("title");
+          if (!Objects.equals(task.place, e.location)) fields.add("place");
+          if (task.minutes != e.end - e.start) fields.add("minutes");
+          if (!task.leadSpecified || task.lead != e.origin.lead) fields.add("lead");
+          if (!task.deadline.equals(e.origin.deadline == 0 ? "" : Time.format(e.origin.deadline)))
+            fields.add("deadline");
+          if (!task.start.equals(Time.format(e.start)))
+            Collections.addAll(fields, "start", "date", "from", "until");
+          ChatChanges.copyFields(task, e);
+        });
+    return true;
   }
 
   private static String activityName(String title) {
@@ -716,7 +729,10 @@ final class SecretaryController {
     localMessage("好，先停在这里。日程没变，想怎么改？");
   }
 
-  private void request(boolean localOnly, boolean replan, Event cancel) {
+  void request(boolean localOnly, boolean replan, Event cancel) {
+    final String feedback = changes.feedback;
+    changes.feedback = "";
+    changes.choices.clear();
     final List<Event> previous =
         replan && batch != null ? batch.entries() : Collections.emptyList();
     if (!replan) skippedStarts.clear();
@@ -759,6 +775,7 @@ final class SecretaryController {
                   reply.text = cancel != null ? "我把调整放在下面了。确认前，原日程和提醒都保留。" : "我核对了最新的空档。";
                   reply.schedule = true;
                   reply.items = snapshot.pending;
+                  if (!feedback.isEmpty() && cancel == null) reply.text = feedback;
                   reply.assumptions = snapshot.assumptions;
                 } else {
                   stage = AssistantErrors.Stage.MODEL;
@@ -787,6 +804,8 @@ final class SecretaryController {
                     reply.items.add(simple);
                   } else reply = SecretaryCloud.ask(config, snapshot, Time.now(), image);
                 }
+                if (!localOnly && !reply.items.isEmpty())
+                  SecretaryCloud.retainCardEdits(snapshot, reply.items);
                 List<Secretary.Item> tasks = reply.items.isEmpty() ? snapshot.pending : reply.items;
                 if (!reply.keepSelection) snapshot.selectedFrom = snapshot.selectedUntil = 0;
                 for (Secretary.Item item : tasks) item.profile = profile;
@@ -963,7 +982,8 @@ final class SecretaryController {
     UniPilotApp.WORK.execute(
         () -> {
           try {
-            Map<String, RainForecast> weather = reviewedWeather(edited, approved.forecasts(), null);
+            Map<String, RainForecast> weather =
+                reviewedWeather(edited, approved.forecasts(), approved.originalEdit());
             State committed = reconcile(repo.commitSecretary(approved, edited, weather));
             main.post(
                 () -> {
@@ -982,21 +1002,28 @@ final class SecretaryController {
                     memory.assumptions.clear();
                   }
                   memory.lastSavedAt = Time.now();
+                  changes.saved(approved, edited);
                   memory.selectedFrom = memory.selectedUntil = 0;
                   message(
-                              approved.cancellation() != null
-                                  ? "已取消「"
-                                      + approved.cancellation().title
-                                      + "」和对应提醒。"
-                                      + (edited.isEmpty() ? "" : "新安排已保存，请在日程查看。")
-                                  : approved.isRecovery()
-                                      ? "已补排，原时段已更新。"
-                                          + (Reminders.notificationsAllowed(app)
-                                              ? "提醒已同步更新。"
-                                              : "请开启系统通知以接收提醒。")
-                                      : Reminders.notificationsAllowed(app)
-                                          ? "安排好了，已经加入你的日程。到时间我会提醒你，日程页也能随时查看。"
-                                          : "日程已经安排好了。还需要允许系统通知，才能在开始前收到提醒。",
+                              approved.originalEdit() != null
+                                  ? "改好了，「"
+                                      + edited.get(0).title
+                                      + "」现在是 "
+                                      + Time.format(edited.get(0).start)
+                                      + "。"
+                                  : approved.cancellation() != null
+                                      ? "已取消「"
+                                          + approved.cancellation().title
+                                          + "」和对应提醒。"
+                                          + (edited.isEmpty() ? "" : "新安排已保存，请在日程查看。")
+                                      : approved.isRecovery()
+                                          ? "已补排，原时段已更新。"
+                                              + (Reminders.notificationsAllowed(app)
+                                                  ? "提醒已同步更新。"
+                                                  : "请开启系统通知以接收提醒。")
+                                          : Reminders.notificationsAllowed(app)
+                                              ? "安排好了，已经加入你的日程。到时间我会提醒你，日程页也能随时查看。"
+                                              : "日程已经安排好了。还需要允许系统通知，才能在开始前收到提醒。",
                               true)
                           .contextBoundary =
                       true;
@@ -1012,6 +1039,42 @@ final class SecretaryController {
                   reviewError = error;
                   persist();
                   emit();
+                });
+          }
+        });
+  }
+
+  boolean canUndo(long revision) {
+    return repo.canUndo(revision);
+  }
+
+  void undoSave(long revision) {
+    if (busy) return;
+    busy = true;
+    status = "正在还原日程";
+    emit();
+    UniPilotApp.WORK.execute(
+        () -> {
+          try {
+            State restored = reconcile(repo.undo(revision));
+            main.post(
+                () -> {
+                  state = restored;
+                  changes.reset();
+                  memory.lastEventIds.clear();
+                  busy = false;
+                  status = "";
+                  message("已经撤销上次保存，日程和提醒已还原。", true).contextBoundary = true;
+                  persist();
+                  emit();
+                });
+          } catch (Exception ex) {
+            main.post(
+                () -> {
+                  busy = false;
+                  status = "";
+                  localMessage("日程有新的变化，没能撤销。请到日程页核对。");
+                  refresh();
                 });
           }
         });
@@ -1159,6 +1222,8 @@ final class SecretaryController {
 
   void change(Event event, boolean done) {
     if (busy) return;
+    Event due = checkIn();
+    boolean completedCheck = done && due != null && event.id.equals(due.id);
     busy = true;
     emit();
     UniPilotApp.WORK.execute(
@@ -1182,7 +1247,8 @@ final class SecretaryController {
                 () -> {
                   state = changed;
                   busy = false;
-                  emit();
+                  if (completedCheck) localMessage("好，已记下「" + event.title + "」完成了。");
+                  else emit();
                 });
           } catch (Exception ex) {
             main.post(
@@ -1197,6 +1263,8 @@ final class SecretaryController {
 
   void clear() {
     if (busy) return;
+    changes.reset();
+    memory.lastEventIds.clear();
     UploadReview.forgetHistory();
     retryCancellation = null;
     skippedStarts.clear();

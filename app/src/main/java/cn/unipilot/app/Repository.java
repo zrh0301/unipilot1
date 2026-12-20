@@ -115,6 +115,11 @@ public final class Repository {
     return undo != null && undoRevision == revision;
   }
 
+  synchronized State undo(long revision) throws Exception {
+    if (!canUndo(revision)) throw new IllegalStateException("这次修改已过期");
+    return undo();
+  }
+
   public synchronized State undo() throws Exception {
     State current = load();
     if (!canUndo(current.revision)) throw new IllegalStateException("有后续操作，无法直接撤销");
