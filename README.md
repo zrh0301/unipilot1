@@ -2,9 +2,9 @@
 
 UniPilot 是对话式学习生活秘书，支持文字和语音输入。可以一次交代多件事，连续补充时长、改口或询问建议，手机对照已有课程和活动生成日程。
 
-**当前源码新增 [多人同行与模型发送前核对](docs/TRIPS.md)**。2–4 人可通过「助理 → ＋ → 同行」协商出行。手机会在每次请求模型前自动脱敏。普通文字直接发送，检测到疑似隐私时只展示相关片段供你核对，发图仍需确认。可在「设置 → 本机隐私词」补充名单。图片会自动涂黑命中的敏感文字行，请手动补涂遗漏。以下 0.5.3 演示包不含新功能，请用 Android Studio 运行 debug 构建。
+**当前源码新增 [多人同行与模型发送前核对](docs/TRIPS.md)**。2–4 人可通过「助理 → ＋ → 同行」协商出行。手机会在每次请求模型前自动脱敏。普通文字直接发送，检测到疑似隐私时只展示相关片段供你核对，发图仍需确认。可在「设置 → 本机隐私词」补充名单。图片会自动涂黑命中的敏感文字行，请手动补涂遗漏。
 
-[下载已预置模型的演示包](dist/UniPilot-0.5.3-demo.apk) · [验证记录](docs/TEST_REPORT_0.5.3.md)
+[在 Android Studio 运行个人演示版](#在-android-studio-运行个人演示版) · [旧版 0.5.3 验证记录](docs/TEST_REPORT_0.5.3.md)
 
 默认在每段任务开始前 5 分钟发通知。升级后请打开应用一次，在设置页检查日程通知和精确提醒。可在日程卡单独调整提前量。旧版没有记录 10 分钟是否手动指定，未开始且尚未发出提醒的旧版 10 分钟设置会一并改为 5 分钟。已关闭提醒的课次保持关闭。
 
@@ -51,7 +51,7 @@ UniPilot 是对话式学习生活秘书，支持文字和语音输入。可以�
 
 灵活事项默认在指定日期的 08:00–22:00 内寻找空档。不同任务之间至少留 10 分钟，同一任务的子任务可连续；已有路程超过 10 分钟时按较长者保留，不额外叠加一次 10 分钟。午餐 12:00–13:00、晚餐 18:00–19:00 不安排工作学习或其出行，用餐活动本身可安排。课程前后各预留至少 10 分钟通勤，已填写的较长路程仍会保留。你可以在对话里指定其他范围或固定开始时间。排程优先保留固定活动，避开课程、已有安排、路程和任务工作块。日程页显示午晚餐预留，并从可点击空闲块中扣除用餐、切换和通勤。预览、确认、手动改期和旧任务补排共用这些约束。真实课表按原始时间保留，升级不会批量移动已保存日程。没有合适时段会说明原因，不会把一部分任务悄悄保存。天气服务使用用户说出的城市查询户外条件，提醒时可以复查天气。
 
-演示版沿用此前已预置的阿里云配置与 qwen3.8-flash，包名为 cn.unipilot.app.demo，versionCode 为 13。可以覆盖旧的“UniPilot 演示”，本机日程继续保留。此包包含可提取的演示凭据，仅供本人设备演示。普通 debug 和 release 构建不带该配置。
+演示版使用独立包名 `cn.unipilot.app.demo`，versionCode 为 13。覆盖安装旧的“UniPilot 演示”要求签名一致。已保存的模型设置优先于预置配置。**密钥可从演示 APK 中提取，仅供本人设备使用，请勿公开发布。** 普通 debug 和 release 构建不带预置配置。
 
 ## 构建与验证
 
@@ -63,13 +63,21 @@ Android Studio 打开根目录，使用 JDK 17、Android SDK 36、Gradle 8.13。
 ./gradlew :app:connectedDebugAndroidTest
 ~~~
 
-演示配置位于未纳入版本管理的 .local/demo-assets/demo-provider.json。
+### 在 Android Studio 运行个人演示版
+
+在 **Build Variants** 里将 app 切换到 `demo`。构建时按以下顺序读取凭据，采用第一项可用的配置。
+
+1. 构建进程的环境变量 `UNIPILOT_DEMO_API_KEY`。使用阿里云 Token Plan 的 `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` 和 `qwen3.8-flash`。
+2. 若旧项目已有配置文件，在新项目根目录的 `local.properties` 追加 `unipilot.demoProviderFile=/旧项目路径/.local/demo-assets/demo-provider.json`，可直接复用原文件。
+3. 默认读取当前项目的 `.local/demo-assets/demo-provider.json`，其中包含 `endpoint`、`model` 和 `key` 三个字符串字段。
+
+`local.properties`、`.local/` 及构建输出均由 Git 忽略。请勿把密钥写进源码或命令行参数。缺少配置时，demo 构建会停止，普通 debug 仍可使用。
 
 ~~~bash
 ./gradlew :core:test :gateway:test :app:testDemoUnitTest :app:assembleDemo :app:lintDemo
 ~~~
 
-依赖缓存齐全时可追加 --offline。安装包生成在 app/build/outputs/apk/demo/app-demo.apk。交付包在 dist，SHA-256 在 dist/SHA256SUMS。
+依赖缓存齐全时可追加 --offline。安装包生成在 `app/build/outputs/apk/demo/app-demo.apk`。
 
 app 中的 MainActivity 负责导航、助理、日程和设置，TaskPanel 展示任务，ProjectPlanner 在手机上分配子任务，SecretaryController 处理连续对话、确认保存和恢复，SecretaryCloud 接入模型。core 的 Secretary 和 StudyPlanner 在手机本地检查并生成安排。原有资料、配置与 QQ 工具由 ToolsActivity 保留。C / JNI 研究模块仍为公开候选集合求交，PSI 与 PQC 协议尚未接入。
 

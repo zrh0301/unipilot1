@@ -46,6 +46,12 @@ public class PrivacyFilterTest {
   }
 
   @Test
+  public void masksDottedDemoKeysWithoutRemovingAdjacentPlans() {
+    String synthetic = "sk-sp-" + "A.demo.segment_" + "x-y".repeat(12);
+    assertEquals("【账号】，明天 14:00 读论文", PrivacyFilter.mask(synthetic + "，明天 14:00 读论文"));
+  }
+
+  @Test
   public void coversLastLineOfLargeFile() {
     String value = "学习任务".repeat(14990) + "\n姓名：张三，电话13800001234";
     String safe = PrivacyFilter.mask(value);

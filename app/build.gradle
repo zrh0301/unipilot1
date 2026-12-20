@@ -1,4 +1,50 @@
 plugins { id 'com.android.application' }
+
+// Read the credential only when building the demo. Keep it out of BuildConfig and Git.
+def demoProvider = tasks.register('prepareDemoProvider') {
+ def localProperties = rootProject.file('local.properties')
+ def root = rootProject.projectDir
+ def output = layout.buildDirectory.file('generated/demoProvider/assets/demo-provider.json')
+ outputs.file(output)
+ doNotTrackState('Recheck the private demo configuration on each build')
+ doLast {
+  def key = System.getenv('UNIPILOT_DEMO_API_KEY')?.trim()
+  def config
+  if (key) {
+   config = [
+    endpoint: 'https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions',
+    model: 'qwen3.8-flash',
+    key: key
+   ]
+  } else {
+   def props = new Properties()
+   if (localProperties.isFile()) localProperties.withInputStream { props.load(it) }
+   def path = props.getProperty('unipilot.demoProviderFile', '.local/demo-assets/demo-provider.json')
+   def source = new File(path)
+   if (!source.isAbsolute()) source = new File(root, path)
+   if (!source.isFile()) {
+    throw new GradleException('演示版缺少密钥。请设置 UNIPILOT_DEMO_API_KEY，或在 local.properties 中用 unipilot.demoProviderFile 指向旧版 demo-provider.json。')
+   }
+   if (source.length() > 8192) throw new GradleException('演示配置超过 8 KiB')
+   try {
+    def json = new groovy.json.JsonSlurper().parseText(source.getText('UTF-8'))
+    config = [endpoint: json.endpoint, model: json.model, key: json.key]
+   } catch (Exception ignored) {
+    // Parser diagnostics may contain the original line, including the API key.
+    throw new GradleException('无法读取演示配置，请检查 demo-provider.json 的格式')
+   }
+  }
+  if (!config.values().every { it instanceof String && it.trim() } || !config.endpoint.startsWith('https://')) {
+   throw new GradleException('演示配置需要 HTTPS endpoint、model 和 key')
+  }
+  def payload = groovy.json.JsonOutput.toJson(config)
+  if (payload.getBytes('UTF-8').length > 8192) throw new GradleException('演示配置超过 8 KiB')
+  def dest = output.get().asFile
+  dest.parentFile.mkdirs()
+  dest.setText(payload, 'UTF-8')
+ }
+}
+
 android {
  namespace 'cn.unipilot.app'
  compileSdk 36
@@ -19,7 +65,7 @@ android {
    buildConfigField 'boolean', 'DEMO', 'true'
   }
  }
- sourceSets { demo { assets.srcDir rootProject.file('.local/demo-assets') } }
+ sourceSets { demo { assets.srcDir layout.buildDirectory.dir('generated/demoProvider/assets') } }
  testOptions {
   unitTests.includeAndroidResources = true
   unitTests.all {
@@ -59,11 +105,6 @@ if (project.hasProperty("enableNative")) {
  }
 }
 
-// Demo credentials are supplied locally and only included in the demo variant.
 tasks.matching { it.name == 'preDemoBuild' }.configureEach {
- doFirst {
-  if (!rootProject.file('.local/demo-assets/demo-provider.json').isFile()) {
-   throw new GradleException('缺少演示模型配置，请在本机准备 .local/demo-assets/demo-provider.json')
-  }
- }
+ dependsOn demoProvider
 }
