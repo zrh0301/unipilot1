@@ -94,6 +94,9 @@ final class OfflineVoice {
               });
           short[] input = new short[3200];
           int count = 0;
+          boolean autoStop =
+              app.getSharedPreferences("voice", Context.MODE_PRIVATE).getBoolean("silence", true);
+          int quiet = 0;
           while (!cancelled && !finished && count < RATE * 60) {
             int n = recorder.read(input, 0, input.length);
             if (n <= 0) throw new IOException("无法读取麦克风");
@@ -104,6 +107,13 @@ final class OfflineVoice {
             String display =
                 result.toString()
                     + (segment ? "" : words(recognizer.getPartialResult(), "partial"));
+            if (autoStop
+                && result.length() > 0
+                && display.length() == result.length()
+                && !segment) {
+              quiet += n;
+              if (quiet >= RATE * 2) break;
+            } else quiet = 0;
             if (!display.isEmpty())
               post(
                   () -> {

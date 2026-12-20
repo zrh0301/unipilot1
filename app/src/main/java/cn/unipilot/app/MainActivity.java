@@ -29,6 +29,7 @@ public class MainActivity extends Activity {
   private int page;
   private TaskPanel tasks;
   private OfflineVoice speech;
+  private final VoiceReader reader = new VoiceReader(this);
   private String reminderKey;
   private boolean askedForNotifications;
   private boolean importedNotifications;
@@ -175,6 +176,7 @@ public class MainActivity extends Activity {
 
   @Override
   protected void onPause() {
+    reader.stop();
     ui.root.removeCallbacks(progressTick);
     if (speech != null) speech.cancel();
     controller.saveInput(ui.composer.getText().toString());
@@ -499,6 +501,12 @@ public class MainActivity extends Activity {
       p.gravity = user ? Gravity.END : Gravity.START;
       p.bottomMargin = dp(12);
       ui.chatMessages.addView(bubble, p);
+      if (!user)
+        bubble.setOnLongClickListener(
+            v -> {
+              reader.preview(m.text, this::voice);
+              return true;
+            });
       if (user && !m.localOnly && !m.text.startsWith("[")) {
         bubble.setOnLongClickListener(
             v -> {
@@ -1287,6 +1295,14 @@ public class MainActivity extends Activity {
     button(model, "秘书对我的了解", () -> ProfileDialog.open(this, controller), false);
     button(model, "简报与任务跟进", this::checkSettings, false);
     button(model, "语音输入", this::voiceOptions, false);
+    CheckBox silence = new CheckBox(this);
+    silence.setText("离线输入说完后自动停录");
+    android.content.SharedPreferences voicePrefs = getSharedPreferences("voice", MODE_PRIVATE);
+    silence.setChecked(voicePrefs.getBoolean("silence", true));
+    silence.setOnCheckedChangeListener(
+        (v, on) -> voicePrefs.edit().putBoolean("silence", on).apply());
+    model.addView(silence);
+    text(model, "录音转成文字后可修改，点发送才会交给秘书。长按秘书回复可核对并朗读。", 13, green, false);
     LinearLayout privacy = card(panel);
     text(privacy, "隐私与个人控制", 18, ink, true);
     text(
@@ -1391,6 +1407,7 @@ public class MainActivity extends Activity {
     menu.getMenu().add("模型与权限");
     menu.getMenu().add("课程与资料");
     menu.getMenu().add("QQ 收件");
+    menu.getMenu().add("朗读最新回复");
     menu.getMenu().add("今日简报");
     menu.getMenu().add("今日复盘");
     menu.getMenu().add("近七天复盘");
@@ -1401,6 +1418,17 @@ public class MainActivity extends Activity {
           String title = item.getTitle().toString();
           if (title.equals("AI 导入课表")) {
             startActivity(new Intent(this, TimetableActivity.class));
+            return true;
+          }
+          if (title.equals("朗读最新回复")) {
+            for (int i = controller.memory.messages.size() - 1; i >= 0; i--) {
+              Secretary.Message m = controller.memory.messages.get(i);
+              if ("assistant".equals(m.role)) {
+                reader.preview(m.text, this::voice);
+                return true;
+              }
+            }
+            toast("收到回复后，长按消息也能朗读。");
             return true;
           }
           if (title.endsWith("复盘")) {
@@ -1437,6 +1465,7 @@ public class MainActivity extends Activity {
   }
 
   private void voice() {
+    reader.stop();
     closePanel();
     hideKeyboard();
     if (getSharedPreferences("voice", MODE_PRIVATE).getBoolean("system", false)) {
@@ -1449,11 +1478,7 @@ public class MainActivity extends Activity {
       return;
     }
     if (speech != null) speech.cancel();
-    speech =
-        new OfflineVoice(
-            this,
-            value -> ui.composer.append((ui.composer.length() > 0 ? "，" : "") + value),
-            this::systemVoice);
+    speech = new OfflineVoice(this, this::insertVoice, this::systemVoice);
     speech.start();
   }
 
@@ -1509,9 +1534,16 @@ public class MainActivity extends Activity {
     }
     if (request == VOICE && result == RESULT_OK && data != null) {
       ArrayList<String> lines = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-      if (lines != null && !lines.isEmpty())
-        ui.composer.append((ui.composer.length() > 0 ? "，" : "") + lines.get(0));
+      if (lines != null && !lines.isEmpty()) insertVoice(lines.get(0));
     }
+  }
+
+  private void insertVoice(String words) {
+    if (words == null || words.trim().isEmpty()) return;
+    ui.composer.append((ui.composer.length() > 0 ? "，" : "") + words.trim());
+    ui.composer.requestFocus();
+    ui.composer.setSelection(ui.composer.length());
+    toast("已转成文字，核对后再发送。");
   }
 
   private void hideKeyboard() {

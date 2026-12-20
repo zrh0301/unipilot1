@@ -81,4 +81,43 @@ public class SecretaryExperienceTest {
     assertTrue(ModelTransport.requests.isEmpty());
     assertTrue(c.state.events.isEmpty());
   }
+
+  @Test
+  public void readerRejectsNetworkVoicesAndMasksSpeech() {
+    android.speech.tts.Voice online =
+        new android.speech.tts.Voice(
+            "network", java.util.Locale.CHINA, 300, 300, true, java.util.Collections.emptySet());
+    android.speech.tts.Voice local =
+        new android.speech.tts.Voice(
+            "local", java.util.Locale.CHINA, 300, 300, false, java.util.Collections.emptySet());
+    assertNull(VoiceReader.offline(java.util.Set.of(online)));
+    assertEquals(local, VoiceReader.offline(java.util.Set.of(online, local)));
+    String safe = VoiceReader.clean("联系小林，电话 13800138000", "小林");
+    assertFalse(safe.contains("13800138000"));
+    assertFalse(safe.contains("小林"));
+  }
+
+  @Test
+  public void spokenReplyIsPreviewedAndNeverAutoSends() throws Exception {
+    try (var screen = Robolectric.buildActivity(MainActivity.class).setup()) {
+      MainActivity a = screen.get();
+      until("启动", () -> a.findViewById(R.id.sendMessage).isEnabled());
+      android.widget.EditText composer = a.findViewById(R.id.composer);
+      composer.setText("今日简报");
+      a.findViewById(R.id.sendMessage).performClick();
+      android.widget.TextView reply =
+          all(a.findViewById(R.id.chatMessages), android.widget.TextView.class).stream()
+              .filter(v -> v.getText().toString().contains("已确认的日程"))
+              .findFirst()
+              .get();
+      reply.performLongClick();
+      until("朗读核对", () -> org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog() != null);
+      android.app.AlertDialog dialog =
+          org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+      assertEquals("开始朗读", dialog.getButton(-1).getText().toString());
+      screen.pause();
+      assertFalse(dialog.isShowing());
+      assertTrue(ModelTransport.requests.isEmpty());
+    }
+  }
 }
