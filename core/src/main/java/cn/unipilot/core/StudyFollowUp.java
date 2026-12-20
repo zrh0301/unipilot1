@@ -14,9 +14,11 @@ public final class StudyFollowUp {
   private final List<String> choices = new ArrayList<>();
   private String report;
 
+  private static final Pattern FRACTION =
+      Pattern.compile("(?:完成了?|做了|学了|写了|看了|还差|还剩)(?:大约|大概)?([0-9]{1,3})[%％]");
   private static final Pattern PROGRESS =
       Pattern.compile(
-          "没(?:有|能|来得及)?(?:完成|做完|学完|复习完|写完|看完|做|学|开始)|未(?:能)?完成|没来得及|补排|只(?:学|做|完成|看|写|复习)了|还(?:剩|差)");
+          "(?:完成了?|做了|学了|写了|看了)(?=(?:大约|大概)?[0-9]{1,3}[%％])|没(?:有|能|来得及)?(?:完成|做完|学完|复习完|写完|看完|做|学|开始)|未(?:能)?完成|没来得及|补排|只(?:学|做|完成|看|写|复习)了|还(?:剩|差)");
   private static final Pattern LEFT = Pattern.compile("还剩下?|还差|还需要|还要|还有|剩下|还得");
   private static final Pattern CHOICE = Pattern.compile("^第?([一二三四五两1-5])(?:个|项|条|段)?(?=$|[,，。])");
 
@@ -40,6 +42,13 @@ public final class StudyFollowUp {
 
   private static int remaining(Event e, String text) {
     int planned = (int) (e.end - e.start);
+    Matcher fraction = FRACTION.matcher(text);
+    if (fraction.find() && !text.matches(".*(?:还差|还剩).*(?:分钟|小时).*")) {
+      int percent = Integer.parseInt(fraction.group(1));
+      if (percent > 100) return 0;
+      if (!fraction.group().startsWith("还")) percent = 100 - percent;
+      return (planned * percent + 99) / 100;
+    }
     Matcher left = LEFT.matcher(text);
     if (left.find()) text = text.substring(left.end());
     if (text.matches(".*(一半|半份).*")) return (planned + 1) / 2;
@@ -92,8 +101,9 @@ public final class StudyFollowUp {
               from,
               now);
         }
-      } else if (s.matches(
-          "(?:我|大概|约|还剩|剩下|还差|还需要|还要|还有|只学了|学了|只做了|只完成了|需要|大约|明天再补)*[零〇一二三四五六七八九十两半\\d个小时分钟刻]+[吧左右。！!]*([，,].*)?|全部.*|完全没做.*")) {
+      } else if (FRACTION.matcher(s).matches()
+          || s.matches(
+              "(?:我|大概|约|还剩|剩下|还差|还需要|还要|还有|只学了|学了|只做了|只完成了|需要|大约|明天再补)*[零〇一二三四五六七八九十两半\\d个小时分钟刻]+[吧左右。！!]*([，,].*)?|全部.*|完全没做.*")) {
         return answer(state.event(previous.eventId), s, from, now);
       }
     }
@@ -102,7 +112,9 @@ public final class StudyFollowUp {
         || (cue.group().startsWith("还")
             && (s.matches(".*[?？吗]$")
                 || s.matches("(?i).*(ddl|截止|倒计时|还[剩差]下?[零一二三四五六七八九十两\\d]+[天周月]|每天).*")
-                || ChineseTime.duration(s) == 0 && !s.contains("一半")))) return null;
+                || ChineseTime.duration(s) == 0
+                    && !s.contains("一半")
+                    && !FRACTION.matcher(s).find()))) return null;
     String name =
         s.substring(0, cue.start())
             .replaceAll(

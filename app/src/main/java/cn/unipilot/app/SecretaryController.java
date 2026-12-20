@@ -449,6 +449,89 @@ final class SecretaryController {
     return Dialogue.next(memory.pending, Time.now());
   }
 
+  private void previewPause(long until) {
+    if (busy || loading) return;
+    if (batch != null || !memory.pending.isEmpty() || memory.followUp != null) {
+      localMessage("还有一份草稿等你核对，先处理它，再来调整已保存的安排。");
+      return;
+    }
+    changes.choices.clear();
+    busy = true;
+    retryable = false;
+    status = "正在查找这段时间受影响的任务";
+    emit();
+    UniPilotApp.WORK.execute(
+        () -> {
+          try {
+            State latest = repo.load();
+            Secretary.Batch plan = Secretary.shift(latest, profile, until, Time.now());
+            main.post(
+                () -> {
+                  state = latest;
+                  discardProposal();
+                  busy = false;
+                  status = "";
+                  batch = plan;
+                  for (Event e : plan.entries()) review.add(new ScheduleForm.Draft(e));
+                  localMessage(
+                      "我试着把 "
+                          + Time.format(until)
+                          + " 前受影响的 "
+                          + review.size()
+                          + " 项灵活任务往后挪了。确认前不改日程。"
+                          + (plan.notes.isEmpty() ? "" : "\n" + String.join("\n", plan.notes)));
+                });
+          } catch (Exception ex) {
+            main.post(
+                () -> {
+                  busy = false;
+                  status = "";
+                  localMessage(
+                      ex instanceof IllegalArgumentException
+                          ? ex.getMessage()
+                          : "没有读到最新日程，原安排未改动。");
+                });
+          }
+        });
+  }
+
+  private boolean dayCommand(String text, Secretary.Message turn) {
+    String s = text.replaceAll("\\s+", "").replaceFirst("[？?。！!]+$", "");
+    if (s.matches("(?:(?:帮我)?复盘(?:一下)?(?:今天|这周|近七天)?|今日复盘|今天的?复盘|本周复盘|近七天复盘|一周复盘|周报|我今天完成了多少)")) {
+      turn.localOnly = true;
+      localMessage(DayReview.summary(state, Time.now(), s.contains("周") || s.contains("七天")));
+      return true;
+    }
+    if (batch != null && batch.isShift()) {
+      turn.localOnly = true;
+      if (s.matches("取消|算了|先不改|保留原日程|撤销|不改了")) keepCalendar();
+      else localMessage("这次会同时改动已经保存的安排，请在下面核对后点「确认调整」或「保留原日程」。");
+      return true;
+    }
+    if (s.matches("(?:我|今天|我今天)?(?:有点|好|太|很)?(?:累|疲惫|焦虑|没状态|不想动)(?:了|啊)?")) {
+      turn.localOnly = true;
+      if (batch == null && memory.pending.isEmpty() && memory.followUp == null) {
+        changes.choices.clear();
+        changes.choices.put("休息 30 分钟", () -> previewPause(Time.now() + 30));
+        changes.choices.put("休息 1 小时", () -> previewPause(Time.now() + 60));
+        changes.choices.put(
+            "今天剩下的改到明天", () -> previewPause(Time.at(Time.today().plusDays(1), 0, 0)));
+        localMessage("辛苦了。要不要先喘口气？我可以看看哪些任务能挪一挪，等你点头再改。");
+      } else localMessage("辛苦了。先歇一会儿吧，我把这份草稿留着。你也可以告诉我想缩短哪一项。");
+      return true;
+    }
+    try {
+      long until = DayReview.restUntil(s, Time.now());
+      if (until == 0) return false;
+      turn.localOnly = true;
+      previewPause(until);
+    } catch (IllegalArgumentException ex) {
+      turn.localOnly = true;
+      localMessage(ex.getMessage());
+    }
+    return true;
+  }
+
   void send(String text) {
     String value = text.trim();
     if (picture != null && value.isEmpty()) value = "请读图，帮我提取需要安排的事项。有不明确的时间先问我。";
@@ -496,6 +579,7 @@ final class SecretaryController {
       localMessage(CheckIns.brief(state, Time.now(), value.startsWith("明天"), true));
       return;
     }
+    if (retryImage == null && dayCommand(value, turn)) return;
     Event check = checkIn();
     if (retryImage == null
         && check != null
@@ -1060,25 +1144,27 @@ final class SecretaryController {
                   changes.saved(approved, edited);
                   memory.selectedFrom = memory.selectedUntil = 0;
                   message(
-                              approved.originalEdit() != null
-                                  ? "改好了，「"
-                                      + edited.get(0).title
-                                      + "」现在是 "
-                                      + Time.format(edited.get(0).start)
-                                      + "。"
-                                  : approved.cancellation() != null
-                                      ? "已取消「"
-                                          + approved.cancellation().title
-                                          + "」和对应提醒。"
-                                          + (edited.isEmpty() ? "" : "新安排已保存，请在日程查看。")
-                                      : approved.isRecovery()
-                                          ? "已补排，原时段已更新。"
-                                              + (Reminders.notificationsAllowed(app)
-                                                  ? "提醒已同步更新。"
-                                                  : "请开启系统通知以接收提醒。")
-                                          : Reminders.notificationsAllowed(app)
-                                              ? "安排好了，已经加入你的日程。到时间我会提醒你，日程页也能随时查看。"
-                                              : "日程已经安排好了。还需要允许系统通知，才能在开始前收到提醒。",
+                              approved.isShift()
+                                  ? "已调整 " + edited.size() + " 项，相关提醒也已更新。"
+                                  : approved.originalEdit() != null
+                                      ? "改好了，「"
+                                          + edited.get(0).title
+                                          + "」现在是 "
+                                          + Time.format(edited.get(0).start)
+                                          + "。"
+                                      : approved.cancellation() != null
+                                          ? "已取消「"
+                                              + approved.cancellation().title
+                                              + "」和对应提醒。"
+                                              + (edited.isEmpty() ? "" : "新安排已保存，请在日程查看。")
+                                          : approved.isRecovery()
+                                              ? "已补排，原时段已更新。"
+                                                  + (Reminders.notificationsAllowed(app)
+                                                      ? "提醒已同步更新。"
+                                                      : "请开启系统通知以接收提醒。")
+                                              : Reminders.notificationsAllowed(app)
+                                                  ? "安排好了，已经加入你的日程。到时间我会提醒你，日程页也能随时查看。"
+                                                  : "日程已经安排好了。还需要允许系统通知，才能在开始前收到提醒。",
                               true)
                           .contextBoundary =
                       true;

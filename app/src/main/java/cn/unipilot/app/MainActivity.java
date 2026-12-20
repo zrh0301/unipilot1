@@ -548,6 +548,39 @@ public class MainActivity extends Activity {
       for (String label : controller.changes.choices.keySet())
         optionButton(label, () -> controller.changes.choose(label), false);
       button(ui.chatMessages, "先不改", controller.changes::dismiss, false);
+    } else if (controller.batch != null && controller.batch.isShift()) {
+      text(ui.chatMessages, "核对这次调整", 19, ink, true);
+      for (Event e : controller.batch.entries()) {
+        Event before = controller.batch.beforeShift(e.id);
+        LinearLayout box = card(ui.chatMessages);
+        text(box, e.title, 16, ink, true);
+        text(
+            box,
+            "原来  "
+                + dayLabel(before.start)
+                + " "
+                + Time.clock(before.start)
+                + " – "
+                + Time.clock(before.end),
+            14,
+            Color.DKGRAY,
+            false);
+        text(
+            box,
+            "改为  " + dayLabel(e.start) + " " + Time.clock(e.start) + " – " + Time.clock(e.end),
+            16,
+            green,
+            true);
+      }
+      String warning =
+          PlanReasons.overload(
+              controller.state, controller.batch, controller.batch.entries(), controller.profile);
+      if (!warning.isEmpty()) text(ui.chatMessages, warning, 14, Color.rgb(159, 76, 34), true);
+      if (!controller.reviewError.isEmpty())
+        text(ui.chatMessages, controller.reviewError, 15, Color.rgb(170, 50, 40), false);
+      LinearLayout row = actionRow(ui.chatMessages);
+      action(row, "保留原日程", controller::keepCalendar, false);
+      action(row, "确认调整", controller::commit, true);
     } else if (controller.batch != null) {
       boolean projects =
           controller.review.stream()
@@ -1359,6 +1392,8 @@ public class MainActivity extends Activity {
     menu.getMenu().add("课程与资料");
     menu.getMenu().add("QQ 收件");
     menu.getMenu().add("今日简报");
+    menu.getMenu().add("今日复盘");
+    menu.getMenu().add("近七天复盘");
     menu.getMenu().add("秘书对我的了解");
     menu.getMenu().add("清空对话");
     menu.setOnMenuItemClickListener(
@@ -1368,7 +1403,11 @@ public class MainActivity extends Activity {
             startActivity(new Intent(this, TimetableActivity.class));
             return true;
           }
-          if (title.equals("今日简报")) {
+          if (title.endsWith("复盘")) {
+            if (!controller.busy && !controller.loading)
+              controller.localMessage(
+                  DayReview.summary(controller.state, Time.now(), title.startsWith("近七天")));
+          } else if (title.equals("今日简报")) {
             if (!controller.busy && !controller.loading)
               controller.localMessage(CheckIns.brief(controller.state, Time.now(), false, true));
           } else if (title.equals("秘书对我的了解")) ProfileDialog.open(this, controller);

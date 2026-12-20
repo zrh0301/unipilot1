@@ -54,4 +54,55 @@ public class SecretaryExperienceTest {
     assertEquals(90, item.minutes);
     assertNull(Dialogue.next(List.of(item), now));
   }
+
+  private Event session(String name, long start, boolean fixed) {
+    Event e = new Event(name, name, "", start, start + 30, 0, 0);
+    e.origin = new Origin();
+    e.origin.source = "秘书对话";
+    e.origin.scope = fixed ? "本人指定开始时间" : "允许范围 08:00–22:00";
+    e.origin.lead = 5;
+    e.origin.group = name;
+    return e;
+  }
+
+  @Test
+  public void interruptionOnlyMovesFlexibleSessionsInOneVersionedOperation() {
+    State state = new State();
+    Event a = session("读论文", now + 60, false),
+        b = session("背单词", now + 120, false),
+        locked = session("开会", now + 180, true);
+    state.events.addAll(List.of(a, b, locked));
+    for (Event e : state.events) state.alarms.add(new Alarm(e.id, e.version, e.reminderAt()));
+    long end = DayReview.restUntil("临时有事到上午十点", now);
+    Batch shift = Secretary.shift(state, new SecretaryProfile(), end, now);
+    assertTrue(shift.isShift());
+    assertEquals(2, shift.entries().size());
+    assertEquals(1, a.version);
+    State result = shift.commit(state, now);
+    assertEquals(1, result.revision);
+    assertEquals(2, result.event(a.id).version);
+    assertEquals(1, result.event(locked.id).version);
+    assertTrue(result.event(a.id).start >= locked.end + 10);
+    assertEquals("已废止", result.alarms.get(0).status);
+    assertThrows(IllegalStateException.class, () -> shift.commit(result, now));
+    assertThrows(IllegalStateException.class, () -> shift.commit(state, now + 65));
+    a.origin.deadline = end;
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> Secretary.shift(state, new SecretaryProfile(), end, now));
+    assertEquals(1, b.version);
+  }
+
+  @Test
+  public void retrospectiveSeparatesUnconfirmedWorkAndComputesPercentages() {
+    State s = new State();
+    Event e = session("写论文", now + 120, false);
+    Event done = session("阅读", now + 60, false);
+    done.done = true;
+    s.events.addAll(List.of(e, done));
+    assertTrue(DayReview.summary(s, now + 240, false).contains("已标记完成 1 项"));
+    assertTrue(DayReview.summary(s, now + 240, true).contains("1 项已到结束时间"));
+    assertEquals(12, StudyFollowUp.respond(s, null, "写论文完成了60%", now + 240).minutes);
+    assertEquals(8, StudyFollowUp.respond(s, null, "写论文还剩25%", now + 240).minutes);
+  }
 }

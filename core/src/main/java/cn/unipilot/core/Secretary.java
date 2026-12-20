@@ -208,6 +208,16 @@ public final class Secretary {
     private final List<Event> projects = new ArrayList<>();
     private ProjectRecovery recovery;
     private Event cancellation, originalEdit;
+    private final Map<String, Event> moved = new HashMap<>();
+
+    public boolean isShift() {
+      return !moved.isEmpty();
+    }
+
+    public Event beforeShift(String id) {
+      return moved.get(id).copy();
+    }
+
     private final Map<String, String> sourceIds = new HashMap<>();
 
     public String sourceId(String eventId) {
@@ -250,6 +260,18 @@ public final class Secretary {
         State current, List<Event> edited, Map<String, RainForecast> weather, long now) {
       if (isRecovery()) return recovery.commit(current, revision, edited, now);
       if (current.revision != revision) throw new IllegalStateException("日程已有变化，请重新规划。");
+      if (isShift()) {
+        if (edited.size() != projects.size()) throw new IllegalArgumentException("这批改动需要一起确认。");
+        List<Event> expected = entries();
+        for (int n = 0; n < edited.size(); n++) {
+          Event a = expected.get(n), b = edited.get(n);
+          if (!a.id.equals(b.id)
+              || a.start != b.start
+              || a.end != b.end
+              || !a.title.equals(b.title)) throw new IllegalStateException("改动已变化，请重新核对。");
+        }
+        return DayReview.commit(current, projects, now);
+      }
       if (originalEdit != null) {
         if (edited.size() != 1
             || !originalEdit.id.equals(edited.get(0).id)
@@ -277,6 +299,13 @@ public final class Secretary {
       for (StudyPlanner.Plan p : plans) next = StudyPlanner.commit(next, p, now);
       return next;
     }
+  }
+
+  public static Batch shift(State state, SecretaryProfile profile, long until, long now) {
+    Batch plan = new Batch(state.revision);
+    plan.projects.addAll(DayReview.move(state, profile, until, now, plan.notes));
+    for (Event e : plan.projects) plan.moved.put(e.id, state.event(e.id).copy());
+    return plan;
   }
 
   /** In-place review retains provenance and identity. Approval checks the calendar again. */

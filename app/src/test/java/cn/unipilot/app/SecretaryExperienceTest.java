@@ -69,4 +69,16 @@ public class SecretaryExperienceTest {
     assertFalse(data.contains("说话简洁一点"));
     assertFalse(data.contains("我接下来做什么"));
   }
+
+  @Test
+  public void tirednessAndReviewStayLocalAndRequireExplicitApproval() throws Exception {
+    SecretaryController c = load();
+    tell(c, "我今天有点累了");
+    assertEquals(3, c.changes.choices.size());
+    tell(c, "先不改");
+    tell(c, "今日复盘");
+    assertTrue(c.memory.messages.get(c.memory.messages.size() - 1).text.contains("已标记完成"));
+    assertTrue(ModelTransport.requests.isEmpty());
+    assertTrue(c.state.events.isEmpty());
+  }
 }

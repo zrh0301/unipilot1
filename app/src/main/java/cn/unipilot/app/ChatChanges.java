@@ -59,7 +59,7 @@ final class ChatChanges {
     if (plan.cancellation() != null) changes.add("取消了「" + plan.cancellation().title + "」");
     for (Event e : edited)
       changes.add(
-          (plan.originalEdit() != null ? "调整" : "添加")
+          (plan.originalEdit() != null || plan.isShift() ? "调整" : "添加")
               + "「"
               + e.title
               + "」 "
