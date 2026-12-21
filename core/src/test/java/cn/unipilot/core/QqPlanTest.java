@@ -41,7 +41,7 @@ public class QqPlanTest {
     assertTrue(s.events.get(1).active());
     assertThrows(IllegalStateException.class, () -> QqPlan.undo(s, "qq:0", now));
     s.events.get(1).version++;
-    assertFalse(QqPlan.canUndo(s, s.inbox.get(1), now));
+    assertFalse(QqPlan.canUndo(s, s.inbox.get(1)));
   }
 
   @Test
@@ -101,5 +101,22 @@ public class QqPlanTest {
       assertFalse(message, preview(message).automatic());
     }
     assertTrue(s.events.isEmpty());
+  }
+
+  @Test
+  public void campusDatesAndWeekdaysAreCrossChecked() {
+    QqPlan homework = preview("【作业通知】请大家于1月8日（周五）23:59前提交《操作系统》实验报告。");
+    assertTrue(homework.reason, homework.automatic());
+    assertTrue(homework.summary, homework.summary.contains("操作系统实验报告"));
+    assertTrue(homework.summary, homework.summary.contains("23:59"));
+    QqPlan course = preview("通知：2027年1月6日（星期三）下午两点至三点，在教一楼201召开班会。");
+    assertTrue(course.reason, course.automatic());
+    assertTrue(course.summary, course.summary.contains("14:00–15:00"));
+    assertTrue(course.summary, course.summary.contains("教一楼201"));
+    assertFalse(preview("1月6日（周一）14:00-15:00 例会").ready());
+    assertFalse(preview("1月6日 14:00-15:00 不开班会").ready());
+    assertFalse(preview("新时间 1月6日 14:00-15:00 班会").ready());
+    QqPlan numeric = preview("请于1月8日20:00前提交高数作业");
+    assertTrue(numeric.reason, numeric.automatic());
   }
 }

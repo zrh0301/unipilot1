@@ -172,4 +172,26 @@ public class GatewayStoreTest {
     for (GatewayStore.PublicMessage m : first) store.ack(p.deviceToken, m.id, now);
     assertEquals(2, store.messages(p.deviceToken, now).size());
   }
+
+  @Test
+  public void longRecordPagesRemainReadableOnAndroid() throws Exception {
+    GatewayStore.Pairing pairing = bind("owner");
+    for (int i = 0; i < 8; i++) store.onText("owner", "long-" + i, "", "<".repeat(12000), now);
+    int count = 0;
+    while (true) {
+      var page = store.messages(pairing.deviceToken, now);
+      if (page.isEmpty()) break;
+      assertTrue(
+          new com.google.gson.Gson()
+                  .toJson(page)
+                  .getBytes(java.nio.charset.StandardCharsets.UTF_8)
+                  .length
+              < 262144);
+      for (var item : page) {
+        store.ack(pairing.deviceToken, item.id, now);
+        count++;
+      }
+    }
+    assertEquals(8, count);
+  }
 }

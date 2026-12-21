@@ -922,6 +922,12 @@ public class AndroidFlowTest {
             () ->
                 "核对安排"
                     .contentEquals(shadowOf(ShadowAlertDialog.getLatestAlertDialog()).getTitle()));
+        assertEquals(
+            "选原消息日期",
+            ShadowAlertDialog.getLatestAlertDialog()
+                .getButton(AlertDialog.BUTTON_NEUTRAL)
+                .getText()
+                .toString());
         ShadowAlertDialog.getLatestAlertDialog()
             .getButton(AlertDialog.BUTTON_POSITIVE)
             .performClick();

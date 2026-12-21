@@ -292,8 +292,15 @@ public final class GatewayStore {
         d -> {
           Link l = bound(d, token);
           List<PublicMessage> out = new ArrayList<>();
-          for (Message m : d.messages)
-            if (l.owner.equals(m.owner) && out.size() < 10) out.add(new PublicMessage(m));
+          // Stay below the Android response limit even for long, escaped chat records.
+          int bytes = 0;
+          for (Message m : d.messages) {
+            if (!l.owner.equals(m.owner)) continue;
+            PublicMessage next = new PublicMessage(m);
+            bytes += gson.toJson(next).getBytes(StandardCharsets.UTF_8).length;
+            if (bytes > 250000 || out.size() >= 10) break;
+            out.add(next);
+          }
           return out;
         });
   }

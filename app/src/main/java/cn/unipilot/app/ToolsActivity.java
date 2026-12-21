@@ -497,6 +497,14 @@ public class ToolsActivity extends Activity {
     text(binding.content, "QQ 收件", 20, true);
     LinearLayout sync = card();
     automationButton(sync);
+    if (!QqSyncService.enabled(this))
+      button(
+          sync,
+          "配置与绑定 QQ 机器人",
+          () -> {
+            page = 2;
+            render();
+          });
     String last = QqSyncService.status(this);
     if (!last.isEmpty()) text(sync, last, 13, false);
     button(
@@ -525,13 +533,19 @@ public class ToolsActivity extends Activity {
       LinearLayout c = card();
       text(c, item.state + " · " + item.source, 16, true);
       if (!item.note.isEmpty()) text(c, item.note, 15, true);
-      text(c, item.text, 15, false);
+      TextView body = text(c, item.text, 15, false);
+      if (item.text.length() > 170) {
+        body.setMaxLines(4);
+        body.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        button(
+            c, "展开或收起原文", () -> body.setMaxLines(body.getMaxLines() == 4 ? Integer.MAX_VALUE : 4));
+      }
       text(
           c,
           (item.id.startsWith("qq:") ? "QQ 收件 " : "本机收件 ") + Time.format(item.receivedMinute),
           12,
           false);
-      if (QqPlan.canUndo(state, item, Time.now())) button(c, "撤销这条安排", () -> undoQq(item));
+      if (QqPlan.canUndo(state, item)) button(c, "撤销这条安排", () -> undoQq(item));
       if ("待处理".equals(item.state) && item.id.startsWith("qq:")) {
         if (item.note.isEmpty() || item.suggested) button(c, "查看排期建议", () -> reviewQq(item));
         button(
@@ -630,6 +644,28 @@ public class ToolsActivity extends Activity {
                   .setTitle("核对安排")
                   .setMessage(plan.reason + "\n" + plan.summary)
                   .setNegativeButton("返回", null);
+          if (plan.relative) {
+            java.time.LocalDate ref =
+                java.time.LocalDate.parse(Time.format(item.receivedMinute).substring(0, 10));
+            dialog.setNeutralButton(
+                "选原消息日期",
+                (d, w) -> {
+                  DatePickerDialog picker =
+                      new DatePickerDialog(
+                          this,
+                          (view, y, m, day) -> {
+                            Inbox relative = item.copy();
+                            relative.receivedMinute =
+                                Time.at(java.time.LocalDate.of(y, m + 1, day), 0, 0);
+                            reviewQq(relative);
+                          },
+                          ref.getYear(),
+                          ref.getMonthValue() - 1,
+                          ref.getDayOfMonth());
+                  picker.getDatePicker().setMaxDate(System.currentTimeMillis());
+                  picker.show();
+                });
+          }
           if (plan.ready())
             dialog.setPositiveButton(
                 "确认安排",

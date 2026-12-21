@@ -69,7 +69,7 @@ public final class QqSyncService extends JobService {
         String summary = "已安排 " + d.planned + " 条，待核对 " + (d.added - d.planned) + " 条";
         prefs(c)
             .edit()
-            .putLong("checked", Time.now())
+            .putLong("checked", System.currentTimeMillis())
             .putString(
                 "status",
                 Time.format(Time.now())
@@ -119,12 +119,14 @@ public final class QqSyncService extends JobService {
   }
 
   static void foreground(Activity a, Runnable refresh) {
-    if (!enabled(a) || running.get() || prefs(a).getLong("checked", 0) == Time.now()) return;
+    if (!enabled(a)
+        || running.get()
+        || Math.abs(System.currentTimeMillis() - prefs(a).getLong("checked", 0)) < 5000) return;
     Context app = a.getApplicationContext();
     UniPilotApp.WORK.execute(
         () -> {
           try {
-            receive(app, false);
+            if (receive(app, false).added == 0 && a instanceof MainActivity) return;
           } catch (Exception ignored) {
             /* The inbox displays sync status. */
           }
