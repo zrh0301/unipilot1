@@ -278,11 +278,11 @@ public final class GatewayStore {
           for (Link l : d.links) if (l.confirmed && owner.equals(l.owner)) target = l;
           if (target == null) return "请先在 UniPilot 发起绑定。未绑定的文字不会保存。";
           if (body.isEmpty() || body.length() > 12000)
-            return "请改发 1 至 12000 字的必要文字。图片、语音和合并记录暂不展开。";
+            return "没有收到完整文字。请单独转发通知正文，或复制必要文字发来（最多 12000 字）。";
           long count = d.messages.stream().filter(m -> owner.equals(m.owner)).count();
           if (count >= 100) return "未领取消息已满，请先打开 UniPilot 领取后重新发送。";
           d.messages.add(new Message(owner, body, now));
-          return "已收件，请打开 UniPilot 领取并确认。当前未设置日程或提醒。";
+          return "已收件。已开启自动安排的手机将在同步后处理，结果请看 UniPilot 的 QQ 收件。";
         });
   }
 

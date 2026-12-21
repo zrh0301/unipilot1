@@ -204,8 +204,7 @@ public final class GatewayServer implements AutoCloseable {
         if (e.startsWith("msg_idx=")) index += ";" + e;
       }
     }
-    int type = data.has("message_type") ? data.get("message_type").getAsInt() : 0;
-    String content = type == 0 && data.has("content") ? data.get("content").getAsString() : "";
+    String content = QqText.read(data);
     String receipt = store.onText(owner, messageId, index, content, now);
     // Acknowledge only after durable storage. A failed receipt never causes duplicate schedules.
     respond(x, 200, Map.of("op", 12));

@@ -159,4 +159,37 @@ public class GatewayServerTest {
     payload.add("d", data);
     assertEquals(401, request("/webhooks/qq", "POST", null, payload.toString()).statusCode());
   }
+
+  private String record(String id, int type, String parts) {
+    JsonObject payload = JsonParser.parseString(message(id, "")).getAsJsonObject();
+    JsonObject data = payload.getAsJsonObject("d");
+    data.addProperty("message_type", type);
+    data.add("msg_elements", JsonParser.parseString(parts));
+    return payload.toString();
+  }
+
+  @Test
+  public void signedNestedRecordsPreserveTextAndRejectPartialContent() throws Exception {
+    String token = bind();
+    String nested =
+        record(
+            "history",
+            102,
+            "[{\"message_type\":101,\"msg_elements\":[{\"message_type\":0,\"content\":\"高数作业\"},{\"message_type\":0,\"content\":\"2027-01-05"
+                + " 20:00 前交\"}]}]");
+    assertEquals(200, webhook(nested, true).statusCode());
+    assertEquals(200, webhook(nested, true).statusCode());
+    webhook(record("quote", 103, "[{\"message_type\":103,\"content\":\"/unipilot 解绑\"}]"), true);
+    webhook(
+        record("partial", 102, "[{\"message_type\":0,\"content\":\"高数作业\"},{\"message_type\":3}]"),
+        true);
+    webhook(record("empty", 102, "[]"), true);
+    JsonArray rows = json(request("/v1/messages", "GET", token, null)).getAsJsonArray("messages");
+    assertEquals(2, rows.size());
+    assertEquals(
+        "【QQ 聊天记录】\n高数作业\n2027-01-05 20:00 前交",
+        rows.get(0).getAsJsonObject().get("text").getAsString());
+    assertEquals(
+        "【QQ 聊天记录】\n/unipilot 解绑", rows.get(1).getAsJsonObject().get("text").getAsString());
+  }
 }
