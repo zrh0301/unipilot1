@@ -39,6 +39,13 @@ public final class Settings {
     }
   }
 
+  cn.unipilot.core.SecretaryProfile secretaryProfile() throws Exception {
+    String raw = get(SecretaryController.PROFILE);
+    return raw.isEmpty()
+        ? new cn.unipilot.core.SecretaryProfile()
+        : new com.google.gson.Gson().fromJson(raw, cn.unipilot.core.SecretaryProfile.class);
+  }
+
   public ModelConfig model() throws Exception {
     if (BuildConfig.DEMO && !prefs.contains("modelConfig")) {
       try (java.io.InputStream in = context.getAssets().open("demo-provider.json");

@@ -825,4 +825,114 @@ public class AndroidFlowTest {
       assertTrue(alarms.getScheduledAlarms().isEmpty());
     }
   }
+
+  @Test
+  public void pairedQqAutomaticallyPlansAndReversesOnlyItsOwnEntries() throws Exception {
+    seed(new State());
+    QqSignature signer = new QqSignature("fixture-secret");
+    GatewayStore store =
+        new GatewayStore(folder.getRoot().toPath().resolve("auto.bin"), new byte[32]);
+    BlockingQueue<String> replies = new LinkedBlockingQueue<>();
+    try (GatewayServer server =
+        new GatewayServer(
+            new InetSocketAddress("127.0.0.1", 0),
+            store,
+            signer,
+            "test-app",
+            (owner, id, reply) -> replies.add(reply),
+            () -> GATEWAY_TIME)) {
+      server.start();
+      Settings settings = new Settings(app);
+      settings.set("qqUrl", "http://127.0.0.1:" + server.port());
+      QqInboxClient client = new QqInboxClient(settings, repo);
+      JsonObject pair = background(client::beginPairing);
+      String token = pair.get("deviceToken").getAsString();
+      privateMessage(server.port(), signer, "pair", "绑定 " + pair.get("code").getAsString());
+      Matcher challenge =
+          Pattern.compile("校验码 (\\d{6})").matcher(replies.poll(3, TimeUnit.SECONDS));
+      assertTrue(challenge.find());
+      background(
+          () -> {
+            client.confirm(challenge.group(1));
+            return true;
+          });
+      privateMessage(server.port(), signer, "meeting", day + " 14:00-15:00 班会，地点：A201");
+      assertFalse(QqSyncService.enabled(app));
+      assertEquals(0, background(() -> QqSyncService.receive(app, false)).added);
+      assertEquals(1, store.messages(token, GATEWAY_TIME).size());
+      background(
+          () -> {
+            QqSyncService.enable(app);
+            return true;
+          });
+      android.app.job.JobScheduler scheduler =
+          app.getSystemService(android.app.job.JobScheduler.class);
+      android.app.job.JobInfo job = scheduler.getPendingJob(QqSyncService.JOB);
+      assertTrue(job.isPeriodic());
+      assertTrue(job.isPersisted());
+      assertEquals(android.app.job.JobInfo.NETWORK_TYPE_ANY, job.getNetworkType());
+      try (var main = Robolectric.buildActivity(MainActivity.class).setup()) {
+        until("自动领取", () -> QqSyncService.status(app).contains("已安排 1 条"));
+        State s = background(repo::load);
+        assertEquals(1, s.events.size());
+        assertEquals("自动安排", s.inbox.get(0).state);
+        assertEquals("A201", s.events.get(0).location);
+        assertTrue(store.messages(token, GATEWAY_TIME).isEmpty());
+        assertFalse(alarms.getScheduledAlarms().isEmpty());
+        Notification notification = notifications.getNotification(QqSyncService.JOB);
+        assertNotNull(notification);
+        assertFalse(notification.extras.getString(Notification.EXTRA_TEXT).contains("A201"));
+      }
+      privateMessage(server.port(), signer, "meeting", day + " 14:00-15:00 班会，地点：A201");
+      privateMessage(server.port(), signer, "homework", "高数作业，" + day.plusDays(3) + " 21:00前提交");
+      privateMessage(server.port(), signer, "change", "班会改至" + day + " 16:00-17:00");
+      privateMessage(server.port(), signer, "relative", "明晚八点前提交大学物理作业");
+      QqInboxClient.Delivery d = background(() -> QqSyncService.receive(app, false));
+      assertEquals(3, d.added);
+      assertEquals(1, d.planned);
+      assertTrue(store.messages(token, GATEWAY_TIME).isEmpty());
+      State received = background(repo::load);
+      assertEquals(2, received.events.size());
+      assertEquals(4, received.inbox.size());
+      assertEquals("待处理", received.inbox.get(2).state);
+      assertEquals("待处理", received.inbox.get(3).state);
+      assertTrue(received.inbox.get(3).note, received.inbox.get(3).note.contains("原消息日期未知"));
+      String original = received.events.get(0).id;
+      try (var tools =
+          Robolectric.buildActivity(
+                  ToolsActivity.class, new Intent(app, ToolsActivity.class).putExtra("page", 1))
+              .setup()) {
+        View root = tools.get().findViewById(R.id.content);
+        until("未显示撤销入口", () -> findButton(root, "撤销这条安排") != null);
+        List<Button> undo = new ArrayList<>();
+        for (Button b : all(root, Button.class))
+          if ("撤销这条安排".contentEquals(b.getText())) undo.add(b);
+        assertEquals(2, undo.size());
+        undo.get(1).performClick();
+        ShadowAlertDialog.getLatestAlertDialog()
+            .getButton(AlertDialog.BUTTON_POSITIVE)
+            .performClick();
+        until("撤销后没有更新收件", () -> containsText(root, "已撤销"));
+        State reverted = background(repo::load);
+        assertTrue(reverted.event(original).cancelled);
+        assertEquals(1, reverted.events.stream().filter(Event::active).count());
+        findButton(root, "查看排期建议").performClick();
+        until(
+            "没有核对时间",
+            () ->
+                "核对安排"
+                    .contentEquals(shadowOf(ShadowAlertDialog.getLatestAlertDialog()).getTitle()));
+        ShadowAlertDialog.getLatestAlertDialog()
+            .getButton(AlertDialog.BUTTON_POSITIVE)
+            .performClick();
+        until("没有保存核对后的作业", () -> containsText(root, "已确认 · QQ"));
+        assertEquals(2, background(repo::load).events.stream().filter(Event::active).count());
+        findButton(root, "关闭自动收取与安排").performClick();
+        assertFalse(QqSyncService.enabled(app));
+        assertNull(scheduler.getPendingJob(QqSyncService.JOB));
+      }
+    } finally {
+      QqSyncService.disable(app);
+    }
+  }
 }

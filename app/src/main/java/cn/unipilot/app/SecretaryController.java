@@ -44,11 +44,7 @@ final class SecretaryController {
         () -> {
           try {
             CheckIns initial = CheckInManager.load(app);
-            String storedProfile = settings.get(PROFILE);
-            SecretaryProfile personal =
-                storedProfile.isEmpty()
-                    ? new SecretaryProfile()
-                    : json.fromJson(storedProfile, SecretaryProfile.class);
+            SecretaryProfile personal = settings.secretaryProfile();
             String raw = settings.get("secretary-memory-v1");
             Secretary.Memory saved =
                 raw.isEmpty() ? new Secretary.Memory() : json.fromJson(raw, Secretary.Memory.class);

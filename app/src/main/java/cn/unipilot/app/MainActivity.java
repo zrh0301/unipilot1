@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
           Event e = controller.checkIn();
           String key = e == null ? "" : CheckIns.key(e);
           if (page == CHAT && !displayedCheck.equals(key) && !controller.busy) renderMessages();
+          if (!controller.busy) QqSyncService.foreground(MainActivity.this, controller::refresh);
           ui.root.postDelayed(this, 60000);
         }
       };
@@ -172,6 +173,7 @@ public class MainActivity extends Activity {
   protected void onResume() {
     super.onResume();
     if (controller != null) controller.refresh();
+    QqSyncService.foreground(this, controller::refresh);
     ui.root.postDelayed(progressTick, 60000);
   }
 
@@ -553,6 +555,14 @@ public class MainActivity extends Activity {
         action(row, "取消读取", controller::cancelReading, false).setEnabled(true);
       if (controller.canStop())
         action(row, "停止等待", controller::stopWaiting, false).setEnabled(true);
+    }
+    if (!controller.busy && QqSyncService.enabled(this)) {
+      long pending =
+          controller.state.inbox.stream()
+              .filter(i -> i.id.startsWith("qq:") && "待处理".equals(i.state))
+              .count();
+      if (pending > 0)
+        button(ui.chatMessages, "QQ 有 " + pending + " 条消息待核对", () -> tools(1), false);
     }
     int reviewTop = ui.chatMessages.getChildCount();
     if (!controller.changes.choices.isEmpty() && !controller.busy) {

@@ -191,6 +191,7 @@ public final class Model {
     public String id, text, source, state = "待处理";
     public long receivedMinute;
     public String note = "";
+    public boolean suggested;
     public List<String> scheduled = new ArrayList<>();
 
     private Inbox() {} // Keep defaults when opening inbox entries from older installations.
@@ -206,6 +207,7 @@ public final class Model {
       Inbox i = new Inbox(id, text, source, receivedMinute);
       i.state = state;
       i.note = note;
+      i.suggested = suggested;
       i.scheduled.addAll(scheduled);
       return i;
     }

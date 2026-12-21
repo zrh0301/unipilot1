@@ -1,7 +1,7 @@
 package cn.unipilot.app;
 
+import cn.unipilot.core.*;
 import cn.unipilot.core.Model.*;
-import cn.unipilot.core.Time;
 import com.google.gson.*;
 import java.util.*;
 
@@ -37,30 +37,66 @@ public final class QqInboxClient {
     Network.request(endpoint("/v1/pairings/confirm"), "POST", settings.get("deviceToken"), body);
   }
 
+  static final class Delivery {
+    int added, planned;
+    boolean retry;
+  }
+
   public int sync() throws Exception {
+    return sync(false, () -> true).added;
+  }
+
+  Delivery sync(boolean automate, java.util.function.BooleanSupplier active) throws Exception {
     String token = settings.get("deviceToken");
     if (token.trim().isEmpty()) throw new IllegalStateException("请先绑定 QQ");
-    JsonArray messages =
-        Network.request(endpoint("/v1/messages"), "GET", token, null).getAsJsonArray("messages");
-    List<String> acknowledgments = new ArrayList<>();
-    State s = repo.load();
-    int added = 0;
-    for (JsonElement item : messages) {
-      JsonObject m = item.getAsJsonObject();
-      String id = m.get("id").getAsString(), text = m.get("text").getAsString();
-      if (text.trim().isEmpty() || text.length() > 12000) continue;
-      boolean exists = s.inbox.stream().anyMatch(i -> i.id.equals("qq:" + id));
-      if (!exists) {
-        s.inbox.add(new Inbox("qq:" + id, text, "QQ 私聊（原转发时刻未核实）", Time.now()));
-        added++;
+    String url = endpoint("/v1/messages");
+    JsonArray messages = Network.request(url, "GET", token, null).getAsJsonArray("messages");
+    Delivery result = new Delivery();
+    if (messages.isEmpty()) return result;
+    List<String> acks = new ArrayList<>();
+    long now = Time.now();
+    synchronized (repo) {
+      if (!active.getAsBoolean() || !token.equals(settings.get("deviceToken"))) return result;
+      SecretaryProfile profile = automate ? settings.secretaryProfile() : new SecretaryProfile();
+      State s = repo.load();
+      long expected = s.revision;
+      for (JsonElement item : messages) {
+        JsonObject m = item.getAsJsonObject();
+        String id = m.get("id").getAsString(), text = m.get("text").getAsString();
+        if (!id.matches("[a-f0-9-]{36}") || text.trim().isEmpty() || text.length() > 12000)
+          continue;
+        acks.add(id);
+        if (s.inbox.stream().anyMatch(i -> i.id.equals("qq:" + id))) continue;
+        long received = m.has("received") ? m.get("received").getAsLong() / 60 : now;
+        if (received <= 0 || received > now) received = now;
+        Inbox entry = new Inbox("qq:" + id, text, "QQ 私聊（原转发时刻未核实）", received);
+        s.inbox.add(entry);
+        result.added++;
+        if (automate) {
+          QqPlan plan = QqPlan.preview(s, entry, profile, now);
+          if (plan.automatic()) {
+            s = plan.apply(s, now, false);
+            result.planned++;
+          } else {
+            entry.suggested = plan.ready();
+            entry.note = plan.reason + (plan.ready() ? "\n" + plan.summary : "");
+          }
+        }
       }
-      acknowledgments.add(id);
+      if (!active.getAsBoolean()) return new Delivery();
+      if (result.added > 0) repo.save(s, expected, false);
     }
-    // Crash before ack is harmless: the persisted opaque ID deduplicates the next delivery.
-    if (added > 0) repo.save(s, s.revision, false);
-    for (String id : acknowledgments)
-      Network.request(endpoint("/v1/messages/" + id + "/ack"), "POST", token, new JsonObject());
-    return added;
+    // Retry an interrupted acknowledgement without replaying the already saved plan.
+    for (String id : acks) {
+      if (Thread.currentThread().isInterrupted() || !active.getAsBoolean()) break;
+      try {
+        Network.request(url + "/" + id + "/ack", "POST", token, new JsonObject());
+      } catch (java.io.IOException failure) {
+        result.retry = true;
+        break;
+      }
+    }
+    return result;
   }
 
   public void unbind() throws Exception {

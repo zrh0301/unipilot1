@@ -5,7 +5,7 @@ import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
 
-/** Requests are performed only by explicit UI actions. Redirects never forward credentials. */
+/** Model uploads require a foreground privacy check. Redirects never forward credentials. */
 public final class Network {
   private Network() {}
 

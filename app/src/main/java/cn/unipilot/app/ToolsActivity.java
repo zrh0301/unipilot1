@@ -130,6 +130,7 @@ public class ToolsActivity extends Activity {
   protected void onResume() {
     super.onResume();
     refresh();
+    if (page == 1) QqSyncService.foreground(this, this::refresh);
   }
 
   @Override
@@ -493,7 +494,22 @@ public class ToolsActivity extends Activity {
   }
 
   private void inbox() {
-    text(binding.content, "只处理你主动交来的内容", 20, true);
+    text(binding.content, "QQ 收件", 20, true);
+    LinearLayout sync = card();
+    automationButton(sync);
+    String last = QqSyncService.status(this);
+    if (!last.isEmpty()) text(sync, last, 13, false);
+    button(
+        sync,
+        "领取 QQ 私聊",
+        () ->
+            work(
+                () -> QqSyncService.receive(this, true),
+                d -> {
+                  toast("新收 " + d.added + " 条，已安排 " + d.planned + " 条");
+                  refresh();
+                }));
+    text(sync, "仅处理你发给已绑定机器人的私聊文字。聊天记录需 QQ 返回完整正文。图片、语音或空卡片请改发文字。", 13, false);
     LinearLayout input = card();
     EditText source =
         field(
@@ -504,23 +520,37 @@ public class ToolsActivity extends Activity {
     source.setMinLines(4);
     source.setMaxLines(9);
     button(input, "存入收件箱", () -> saveInbox(value(source), "本地粘贴"));
-    button(
-        input,
-        "领取 QQ 私聊",
-        () ->
-            work(
-                () -> new QqInboxClient(settings, repo).sync(),
-                n -> {
-                  toast("已领取 " + n + " 条新消息");
-                  refresh();
-                }));
-    text(input, "QQ 收件不代表日程或提醒已保存。合并转发、图片、语音请先改发必要文字。", 13, false);
     for (int index = state.inbox.size() - 1; index >= 0; index--) {
       Inbox item = state.inbox.get(index);
       LinearLayout c = card();
       text(c, item.state + " · " + item.source, 16, true);
+      if (!item.note.isEmpty()) text(c, item.note, 15, true);
       text(c, item.text, 15, false);
-      text(c, "本机收件 " + Time.format(item.receivedMinute), 12, false);
+      text(
+          c,
+          (item.id.startsWith("qq:") ? "QQ 收件 " : "本机收件 ") + Time.format(item.receivedMinute),
+          12,
+          false);
+      if (QqPlan.canUndo(state, item, Time.now())) button(c, "撤销这条安排", () -> undoQq(item));
+      if ("待处理".equals(item.state) && item.id.startsWith("qq:")) {
+        if (item.note.isEmpty() || item.suggested) button(c, "查看排期建议", () -> reviewQq(item));
+        button(
+            c,
+            "无需安排",
+            () ->
+                work(
+                    () ->
+                        repo.mutate(
+                            state.revision,
+                            s -> {
+                              for (Inbox i : s.inbox)
+                                if (i.id.equals(item.id) && "待处理".equals(i.state)) {
+                                  i.state = "已忽略";
+                                  i.note = "";
+                                }
+                            }),
+                    ignored -> refresh()));
+      }
       if ("待处理".equals(item.state)) {
         button(c, "核对事项与影响", () -> editEvent(item, null));
         button(c, "交给助手拆解或排期", () -> assistant.inbox(item));
@@ -531,7 +561,8 @@ public class ToolsActivity extends Activity {
           () ->
               new AlertDialog.Builder(this)
                   .setTitle("删除收件箱副本？")
-                  .setMessage("已确认事项中的原文依据会保留。")
+                  .setMessage(
+                      item.scheduled.isEmpty() ? "已确认事项中的原文依据会保留。" : "已安排的日程保留，删除收件后将无法从这里撤销。")
                   .setNegativeButton("保留", null)
                   .setPositiveButton(
                       "删除",
@@ -545,6 +576,102 @@ public class ToolsActivity extends Activity {
                       })
                   .show());
     }
+  }
+
+  private void automationButton(LinearLayout box) {
+    boolean enabled = QqSyncService.enabled(this);
+    text(box, enabled ? "自动收取与安排已开启" : "目前手动收取", 16, true);
+    if (enabled) {
+      button(
+          box,
+          "关闭自动收取与安排",
+          () -> {
+            QqSyncService.disable(this);
+            render();
+          });
+    } else button(box, "开启自动收取与安排", this::enableQq);
+  }
+
+  private void enableQq() {
+    new AlertDialog.Builder(this)
+        .setTitle("让秘书处理 QQ 转发？")
+        .setMessage(
+            "自动领取已绑定机器人的未读文字。明确且无冲突的新活动和作业会直接加入日程并设置提醒。未写用时的作业预留 60 分钟，报告、论文和设计预留 120 分钟。\n\n"
+                + "相对日期、变更和冲突等你核对。后台只在手机上解析，不调用模型。可在 QQ 收件撤销未改动的安排。\n\n"
+                + "后台约每 15 分钟检查，系统可能延迟。打开应用也会检查。")
+        .setNegativeButton("保持手动", null)
+        .setPositiveButton(
+            "开启",
+            (dialog, which) ->
+                work(
+                    () -> {
+                      QqSyncService.enable(this);
+                      return true;
+                    },
+                    ok -> {
+                      render();
+                      QqSyncService.foreground(this, this::refresh);
+                      if (Build.VERSION.SDK_INT >= 33
+                          && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                              != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                        requestPermissions(
+                            new String[] {Manifest.permission.POST_NOTIFICATIONS}, 101);
+                    }))
+        .show();
+  }
+
+  private void reviewQq(Inbox item) {
+    State before = state;
+    work(
+        () -> QqPlan.preview(before, item, settings.secretaryProfile(), Time.now()),
+        plan -> {
+          AlertDialog.Builder dialog =
+              new AlertDialog.Builder(this)
+                  .setTitle("核对安排")
+                  .setMessage(plan.reason + "\n" + plan.summary)
+                  .setNegativeButton("返回", null);
+          if (plan.ready())
+            dialog.setPositiveButton(
+                "确认安排",
+                (d, w) ->
+                    work(
+                        () -> {
+                          synchronized (repo) {
+                            State current = repo.load();
+                            repo.save(
+                                plan.apply(current, Time.now(), true), current.revision, false);
+                          }
+                          Reminders.reconcile(this, false);
+                          return true;
+                        },
+                        ok -> {
+                          toast("已加入日程");
+                          refresh();
+                        }));
+          dialog.show();
+        });
+  }
+
+  private void undoQq(Inbox item) {
+    long expected = state.revision;
+    new AlertDialog.Builder(this)
+        .setTitle("撤销这条收件生成的安排？")
+        .setMessage(item.note + "\n\n同时取消对应提醒，其他日程保留。")
+        .setNegativeButton("保留", null)
+        .setPositiveButton(
+            "撤销安排",
+            (d, w) ->
+                work(
+                    () -> {
+                      repo.mutate(expected, s -> QqPlan.undo(s, item.id, Time.now()));
+                      Reminders.reconcile(this, false);
+                      return true;
+                    },
+                    ok -> {
+                      toast("已撤销");
+                      refresh();
+                    }))
+        .show();
   }
 
   private void saveInbox(String source, String origin) {
@@ -1060,10 +1187,11 @@ public class ToolsActivity extends Activity {
         });
     LinearLayout qq = card();
     text(qq, "QQ 官方 Bot", 18, true);
-    text(qq, "先配置自己运行的收件服务。绑定须在 QQ 和本机各确认一次。本版手动领取，不保证后台实时到达。", 14, false);
+    text(qq, "先配置收件服务，绑定须在 QQ 和本机各确认一次。开启后自动接收新消息，系统省电策略可能延迟同步。", 14, false);
     button(qq, "配置收件服务地址", this::configureQq);
     button(qq, "开始绑定 QQ", this::beginPairing);
     button(qq, "检查绑定 / 输入 QQ 校验码", this::checkPairing);
+    automationButton(qq);
     button(
         qq,
         "绑定过期或手机重装后的恢复",
@@ -1077,6 +1205,7 @@ public class ToolsActivity extends Activity {
                     (d, w) ->
                         work(
                             () -> {
+                              QqSyncService.disable(this);
                               settings.set("deviceToken", "");
                               return true;
                             },
@@ -1096,6 +1225,7 @@ public class ToolsActivity extends Activity {
                         work(
                             () -> {
                               new QqInboxClient(settings, repo).unbind();
+                              QqSyncService.disable(this);
                               return true;
                             },
                             v -> toast("已解绑")))
@@ -1212,6 +1342,7 @@ public class ToolsActivity extends Activity {
             JsonObject status = new QqInboxClient(settings, repo).status();
             if (!"EXPIRED".equals(status.get("status").getAsString()))
               throw new IllegalStateException("已有绑定请求，请先检查状态");
+            QqSyncService.disable(this);
             settings.set("deviceToken", "");
           }
           return new QqInboxClient(settings, repo).beginPairing();
@@ -1233,12 +1364,14 @@ public class ToolsActivity extends Activity {
         result -> {
           String status = result.get("status").getAsString();
           if ("BOUND".equals(status)) {
-            toast("已绑定，可以在收件箱领取");
+            if (!QqSyncService.enabled(this)) enableQq();
+            else toast("已绑定，自动安排已开启");
             return;
           }
           if ("EXPIRED".equals(status)) {
             work(
                 () -> {
+                  QqSyncService.disable(this);
                   settings.set("deviceToken", "");
                   return true;
                 },
@@ -1267,7 +1400,7 @@ public class ToolsActivity extends Activity {
                       },
                       v -> {
                         d.dismiss();
-                        toast("已绑定");
+                        enableQq();
                       }));
         });
   }
