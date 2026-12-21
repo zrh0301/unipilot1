@@ -28,6 +28,14 @@ public class MainActivity extends Activity {
   static final int CHAT = 0, CALENDAR = 1, TASKS = 2, SETTINGS = 3;
   private int page;
   private TaskPanel tasks;
+  private ReminderPanel reminders;
+  private final BroadcastReceiver reminderUpdates =
+      new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+          controller.refresh();
+        }
+      };
   private OfflineVoice speech;
   private final VoiceReader reader = new VoiceReader(this);
   private String reminderKey;
@@ -41,6 +49,7 @@ public class MainActivity extends Activity {
           Event e = controller.checkIn();
           String key = e == null ? "" : CheckIns.key(e);
           if (page == CHAT && !displayedCheck.equals(key) && !controller.busy) renderMessages();
+          reminders.banner(ui.reminderStrip, page == CHAT);
           if (!controller.busy) QqSyncService.foreground(MainActivity.this, controller::refresh);
           ui.root.postDelayed(this, 60000);
         }
@@ -94,6 +103,7 @@ public class MainActivity extends Activity {
           ui.composer.setText("");
         });
     ui.microphone.setOnClickListener(v -> voice());
+    reminders = new ReminderPanel(this, controller);
     tasks = new TaskPanel(this, controller, ui.tasksContent);
     ui.chatTab.setOnClickListener(v -> navigate(CHAT));
     ui.calendarTab.setOnClickListener(v -> navigate(CALENDAR));
@@ -172,6 +182,11 @@ public class MainActivity extends Activity {
   @Override
   protected void onResume() {
     super.onResume();
+    androidx.core.content.ContextCompat.registerReceiver(
+        this,
+        reminderUpdates,
+        new IntentFilter(Reminders.CHANGED),
+        androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
     if (controller != null) controller.refresh();
     QqSyncService.foreground(this, controller::refresh);
     ui.root.postDelayed(progressTick, 60000);
@@ -180,6 +195,7 @@ public class MainActivity extends Activity {
   @Override
   protected void onPause() {
     reader.stop();
+    unregisterReceiver(reminderUpdates);
     ui.root.removeCallbacks(progressTick);
     if (speech != null) speech.cancel();
     controller.saveInput(ui.composer.getText().toString());
@@ -335,6 +351,7 @@ public class MainActivity extends Activity {
               R.string.selected_time_format,
               Time.format(selected.start),
               Time.clock(selected.end)));
+    reminders.banner(ui.reminderStrip, page == CHAT);
     if (page == CHAT) renderMessages();
     else if (page == CALENDAR) renderCalendar();
     else if (page == TASKS) tasks.draw();
@@ -347,7 +364,7 @@ public class MainActivity extends Activity {
     choice.setPadding(dp(12), dp(10), dp(12), dp(10));
   }
 
-  private LinearLayout actionRow(LinearLayout parent) {
+  LinearLayout actionRow(LinearLayout parent) {
     LinearLayout row = new LinearLayout(this);
     row.setGravity(Gravity.CENTER_VERTICAL);
     row.setBaselineAligned(false);
@@ -356,7 +373,7 @@ public class MainActivity extends Activity {
     return row;
   }
 
-  private Button action(LinearLayout row, String label, Runnable click, boolean primary) {
+  Button action(LinearLayout row, String label, Runnable click, boolean primary) {
     Button choice = button(row, label, click, primary);
     choice.setTextSize(14);
     choice.setMinWidth(0);
@@ -1306,6 +1323,7 @@ public class MainActivity extends Activity {
   private void preferences() {
     LinearLayout panel = ui.preferencesContent;
     panel.removeAllViews();
+    reminders.settings(panel);
     LinearLayout model = card(panel);
     text(model, "助理与模型", 18, ink, true);
     text(model, "每次外发前在手机上脱敏。仅在发现可能的隐私信息或发送图片时请你核对。请手动补涂人脸、二维码和遗漏的文字。", 14, green, false);
@@ -1332,35 +1350,6 @@ public class MainActivity extends Activity {
     text(model, "录音转成文字后可修改，点发送才会交给秘书。长按秘书回复可核对并朗读。", 13, green, false);
     LinearLayout privacy = card(panel);
     text(privacy, "隐私与个人控制", 18, ink, true);
-    text(
-        privacy,
-        !Reminders.notificationsAllowed(this)
-            ? "日程通知未开启或通知渠道已关闭"
-            : Reminders.exactAllowed(this)
-                ? "日程通知已开启，默认开始前 5 分钟提醒"
-                : "默认开始前 5 分钟提醒。精确提醒未开启，通知可能延迟。",
-        14,
-        green,
-        false);
-    if (!Reminders.notificationsAllowed(this))
-      button(
-          privacy,
-          "开启日程通知",
-          () ->
-              startActivity(
-                  new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                      .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName())),
-          true);
-    else if (Build.VERSION.SDK_INT >= 31 && !Reminders.exactAllowed(this))
-      button(
-          privacy,
-          "允许精确提醒",
-          () ->
-              startActivity(
-                  new Intent(
-                      android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                      android.net.Uri.parse("package:" + getPackageName()))),
-          true);
     button(privacy, "本机隐私词", () -> PrivateTerms.edit(this), false);
     button(privacy, "安全中心", this::security, false);
     button(privacy, "操作日志", this::audit, false);

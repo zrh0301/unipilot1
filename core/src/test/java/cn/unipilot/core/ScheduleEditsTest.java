@@ -202,6 +202,28 @@ public class ScheduleEditsTest {
   }
 
   @Test
+  public void renameCarriesSnoozeButMovingTheSlotDiscardsIt() {
+    Event e = event("snooze", 14);
+    State s = saved(e, true);
+    Alarm a = s.alarms.get(0);
+    a.status = "已提交系统闹钟，触发待验证";
+    a.notificationId = -3;
+    a.submittedMinute = a.at;
+    a.snoozeMillis = a.at * 60000 + 300000;
+    Event edit = e.copy();
+    edit.title = "改个名字";
+    State renamed = ScheduleEdits.update(s, edit, Collections.emptyMap(), now);
+    assertEquals(a.snoozeMillis, renamed.alarms.get(1).snoozeMillis);
+    assertEquals(0, renamed.alarms.get(1).notificationId);
+    assertEquals("待调度", renamed.alarms.get(1).status);
+    edit.start += 60;
+    edit.end += 60;
+    State moved = ScheduleEdits.update(s, edit, Collections.emptyMap(), now);
+    assertEquals(0, moved.alarms.get(1).snoozeMillis);
+    assertEquals(0, moved.alarms.get(1).submittedMinute);
+  }
+
+  @Test
   public void changedOutdoorTimeRequiresDryFreshForecastButRenamingDoesNot() {
     Event a = event("a", 14);
     a.title = "跑步";

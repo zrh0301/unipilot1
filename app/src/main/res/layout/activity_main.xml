@@ -8,6 +8,7 @@
   </LinearLayout>
   <Button android:id="@+id/more" android:layout_width="48dp" android:layout_height="48dp" android:background="?android:attr/selectableItemBackgroundBorderless" android:text="@string/menu_symbol" android:textColor="#294E42" android:textSize="25sp" android:contentDescription="@string/more"/>
  </LinearLayout>
+ <LinearLayout android:id="@+id/reminderStrip" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="16dp"/>
  <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
   <LinearLayout android:id="@+id/chatPage" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent">
    <ScrollView android:id="@+id/chatScroll" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true" android:clipToPadding="false">

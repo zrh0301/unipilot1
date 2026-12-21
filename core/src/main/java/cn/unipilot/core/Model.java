@@ -216,6 +216,14 @@ public final class Model {
   public static final class Alarm {
     public String eventId, status = "待调度";
     public long version, at, submittedMinute, confirmedMinute;
+    // Preserve the planned minute even after the user requests a five-minute delay.
+    public long snoozeMillis;
+    public int notificationId;
+    public String deliveryNote;
+
+    public long dueMillis() {
+      return snoozeMillis > 0 ? snoozeMillis : at * 60000;
+    }
 
     public Alarm(String i, long v, long a) {
       eventId = i;
@@ -232,6 +240,9 @@ public final class Model {
       a.status = status;
       a.submittedMinute = submittedMinute;
       a.confirmedMinute = confirmedMinute;
+      a.snoozeMillis = snoozeMillis;
+      a.notificationId = notificationId;
+      a.deliveryNote = deliveryNote;
       return a;
     }
   }

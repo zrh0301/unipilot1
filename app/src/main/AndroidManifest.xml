@@ -3,6 +3,10 @@
  <uses-feature android:name="android.hardware.microphone" android:required="false"/>
  <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+ <uses-permission android:name="android.permission.VIBRATE"/>
+ <uses-permission android:name="android.permission.WAKE_LOCK"/>
+ <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+ <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
  <uses-permission android:name="android.permission.INTERNET"/>
  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
@@ -16,6 +20,7 @@
   <activity android:name=".TripActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
   <activity android:name=".TimetableActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
   <activity android:name=".ToolsActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+  <service android:name=".RingingService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
   <service android:name=".QqSyncService" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true"/>
   <receiver android:name=".ReminderReceiver" android:exported="false"/>
   <receiver android:name=".RestoreReceiver" android:exported="true">

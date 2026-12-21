@@ -6,6 +6,9 @@ import static org.robolectric.Shadows.shadowOf;
 import android.app.*;
 import android.content.Context;
 import android.content.Intent;
+import android.media.AudioAttributes;
+import android.media.AudioManager;
+import android.media.MediaPlayer;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
@@ -36,6 +39,7 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.*;
 import org.robolectric.shadows.ShadowAlarmManager;
 import org.robolectric.shadows.ShadowAlertDialog;
+import org.robolectric.shadows.ShadowMediaPlayer;
 import org.robolectric.shadows.ShadowNotificationManager;
 
 /**
@@ -337,6 +341,244 @@ public class AndroidFlowTest {
     assertTrue(Reminders.mayConfirm(background(repo::load).alarms.get(0)));
   }
 
+  private Alarm dueAlarm(int duration) throws Exception {
+    long now = Time.now();
+    State s = new State();
+    s.events.add(new Event("morning", "晨读", "书房", now, now + duration, 0, 0));
+    s.alarms.add(new Alarm("morning", 1, now));
+    seed(s);
+    return background(
+        () -> {
+          Reminders.deliver(app, "morning", 1);
+          return repo.load().alarms.get(0);
+        });
+  }
+
+  @Test
+  public void alarmLoopsWithOnePrivateNotificationUntilTimeout() throws Exception {
+    ShadowMediaPlayer.setMediaInfoProvider(source -> new ShadowMediaPlayer.MediaInfo(4000, 0));
+    List<MediaPlayer> players = new ArrayList<>();
+    ShadowMediaPlayer.setCreateListener((player, shadow) -> players.add(player));
+    shadowOf(app.getSystemService(AudioManager.class)).setStreamVolume(5);
+    assertEquals("", RingingService.unavailable(app));
+    Alarm a = dueAlarm(40);
+    Notification n = notifications.getNotification(a.notificationId);
+    assertEquals(Notification.CATEGORY_ALARM, n.category);
+    assertEquals("停止提醒", n.actions[0].title);
+    assertEquals("5 分钟后再响", n.actions[1].title);
+    assertFalse(n.publicVersion.extras.toString().contains("晨读"));
+    assertEquals(n.actions[0].actionIntent, n.publicVersion.actions[0].actionIntent);
+    assertEquals("已请求响铃", a.deliveryNote);
+    var service = Robolectric.buildService(RingingService.class).create();
+    try {
+      service.startCommand(0, 1);
+      shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100));
+      assertEquals(a.notificationId, shadowOf(service.get()).getLastForegroundNotificationId());
+      assertEquals(1, notifications.size());
+      assertEquals(1, players.size());
+      assertTrue(players.get(0).isLooping());
+      assertTrue(players.get(0).isPlaying());
+      assertEquals(
+          AudioAttributes.USAGE_ALARM, shadowOf(players.get(0)).getAudioAttributes().getUsage());
+      shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(30));
+      assertTrue(shadowOf(service.get()).isForegroundStopped());
+      assertEquals(ShadowMediaPlayer.State.END, shadowOf(players.get(0)).getState());
+      assertTrue(Reminders.mayConfirm(background(repo::load).alarms.get(0)));
+    } finally {
+      service.destroy();
+    }
+  }
+
+  @Test
+  public void stoppingWhilePlayingReleasesPlayerAndPreservesTask() throws Exception {
+    ShadowMediaPlayer.setMediaInfoProvider(source -> new ShadowMediaPlayer.MediaInfo(4000, 0));
+    List<MediaPlayer> players = new ArrayList<>();
+    ShadowMediaPlayer.setCreateListener((player, shadow) -> players.add(player));
+    shadowOf(app.getSystemService(AudioManager.class)).setStreamVolume(5);
+    Alarm a = dueAlarm(30);
+    var service = Robolectric.buildService(RingingService.class).create();
+    try {
+      service.startCommand(0, 1);
+      shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100));
+      assertTrue(players.get(0).isPlaying());
+      Intent stop =
+          shadowOf(
+                  notifications.getNotification(a.notificationId)
+                      .publicVersion
+                      .actions[0]
+                      .actionIntent)
+              .getSavedIntent();
+      assertTrue(background(() -> ReminderReceiver.respond(app, stop)));
+      assertEquals(
+          RingingService.class.getName(),
+          shadowOf((Application) app).getNextStoppedService().getComponent().getClassName());
+    } finally {
+      service.destroy();
+    }
+    assertEquals(ShadowMediaPlayer.State.END, shadowOf(players.get(0)).getState());
+    assertTrue(background(repo::load).event(a.eventId).active());
+    assertTrue(alarms.getScheduledAlarms().isEmpty());
+    assertEquals(0, notifications.size());
+  }
+
+  @Test
+  public void settingsExposeExactPermissionAndHuaweiLockScreenHelp() throws Exception {
+    ShadowAlarmManager.setCanScheduleExactAlarms(false);
+    seed(new State());
+    try (ActivityController<MainActivity> activity =
+        Robolectric.buildActivity(MainActivity.class).setup()) {
+      MainActivity screen = activity.get();
+      screen.findViewById(R.id.preferencesTab).performClick();
+      View preferences = screen.findViewById(R.id.preferencesContent);
+      until("没有精确提醒入口", () -> findButton(preferences, "允许精确提醒") != null);
+      assertTrue(containsText(preferences, "普通通知可能延迟"));
+      findButton(preferences, "检查声音、锁屏与后台").performClick();
+      View body = waitDialog("提醒检查").getWindow().getDecorView();
+      assertTrue(containsText(body, "自启动"));
+      assertTrue(containsText(body, "闹钟音量"));
+      findButton(body, "日程通知渠道").performClick();
+      Intent settings = shadowOf(screen).getNextStartedActivity();
+      assertEquals(
+          android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS, settings.getAction());
+      assertEquals(
+          Reminders.CHANNEL, settings.getStringExtra(android.provider.Settings.EXTRA_CHANNEL_ID));
+    }
+  }
+
+  @Test
+  public void snoozeIsDurableAndOldNotificationCannotStopNextRing() throws Exception {
+    Alarm a = dueAlarm(45);
+    Notification first = notifications.getNotification(a.notificationId);
+    long earliest = System.currentTimeMillis() + 300000;
+    Intent snooze = shadowOf(first.actions[1].actionIntent).getSavedIntent();
+    assertEquals(Reminders.SNOOZE, snooze.getAction());
+    assertEquals(ReminderReceiver.class.getName(), snooze.getComponent().getClassName());
+    assertFalse(app.getPackageManager().getReceiverInfo(snooze.getComponent(), 0).exported);
+    assertTrue(background(() -> ReminderReceiver.respond(app, snooze)));
+    until("没有设好稍后提醒", () -> notifications.size() == 0);
+    Alarm snoozed = background(repo::load).alarms.get(0);
+    long due = snoozed.snoozeMillis;
+    assertTrue(due >= earliest && due <= System.currentTimeMillis() + 300000);
+    assertEquals(a.at, snoozed.at);
+    assertEquals(0, snoozed.confirmedMinute);
+    assertFalse(background(() -> Reminders.respond(app, a.eventId, 1, a.notificationId, true)));
+    background(
+        () -> {
+          Reminders.cancelAll(app, repo.load());
+          Reminders.reconcile(app, true);
+          Reminders.deliver(app, a.eventId, 1);
+          return null;
+        });
+    assertEquals(0, notifications.size());
+    assertEquals(1, alarms.getScheduledAlarms().size());
+    assertEquals(due, alarms.peekNextScheduledAlarm().getTriggerAtMs());
+    assertEquals(
+        due, app.getSystemService(AlarmManager.class).getNextAlarmClock().getTriggerTime());
+    // The JVM wall clock is independent of Robolectric's simulated uptime.
+    background(
+        () -> {
+          State elapsed = repo.load();
+          elapsed.alarms.get(0).snoozeMillis -= 300000;
+          return repo.save(elapsed, elapsed.revision, true);
+        });
+    Alarm again =
+        background(
+            () -> {
+              Reminders.deliver(app, a.eventId, 1);
+              Reminders.deliver(app, a.eventId, 1);
+              return repo.load().alarms.get(0);
+            });
+    assertEquals(0, again.snoozeMillis);
+    assertNotEquals(a.notificationId, again.notificationId);
+    assertEquals(1, notifications.size());
+    assertFalse(background(() -> Reminders.respond(app, a.eventId, 1, a.notificationId, false)));
+    Intent stop =
+        shadowOf(notifications.getNotification(again.notificationId).actions[0].actionIntent)
+            .getSavedIntent();
+    assertEquals(Reminders.STOP, stop.getAction());
+    assertTrue(background(() -> ReminderReceiver.respond(app, stop)));
+    until("停止按钮没有移除提醒", () -> notifications.size() == 0);
+    State stopped = background(repo::load);
+    assertTrue(stopped.event(a.eventId).active());
+    assertTrue(stopped.alarms.get(0).confirmedMinute > 0);
+    assertTrue(alarms.getScheduledAlarms().isEmpty());
+  }
+
+  @Test
+  public void shortEventMissingPermissionAndSilentModeKeepSafeNotification() throws Exception {
+    ShadowAlarmManager.setCanScheduleExactAlarms(false);
+    Alarm a = dueAlarm(4);
+    assertTrue(a.deliveryNote.contains("精确闹钟"));
+    assertEquals(1, notifications.getNotification(a.notificationId).actions.length);
+    assertFalse(background(() -> Reminders.respond(app, a.eventId, 1, a.notificationId, true)));
+    assertTrue(background(() -> Reminders.confirmSeen(app, a.eventId, 1)));
+    ShadowAlarmManager.setCanScheduleExactAlarms(true);
+    RingingService.setEnabled(app, false);
+    Alarm silent = dueAlarm(60);
+    assertEquals("已选择普通通知", silent.deliveryNote);
+    assertNull(app.getSystemService(AlarmManager.class).getNextAlarmClock());
+    assertEquals(1, notifications.size());
+    RingingService.setEnabled(app, true);
+    shadowOf(app.getSystemService(AudioManager.class)).setStreamVolume(0);
+    assertTrue(RingingService.unavailable(app).contains("音量"));
+    shadowOf(app.getSystemService(AudioManager.class)).setStreamVolume(5);
+  }
+
+  @Test
+  public void snoozedAlarmIsRetiredAfterRescheduling() throws Exception {
+    Alarm a = dueAlarm(40);
+    assertTrue(background(() -> Reminders.respond(app, a.eventId, 1, a.notificationId, true)));
+    background(
+        () -> {
+          State s = repo.load();
+          Event changed = s.event(a.eventId);
+          changed.start += 60;
+          changed.end += 60;
+          changed.version++;
+          s.alarms.add(new Alarm(a.eventId, 2, changed.start));
+          repo.save(s, s.revision, false);
+          Reminders.reconcile(app, true);
+          Reminders.deliver(app, a.eventId, 1);
+          return null;
+        });
+    assertEquals(0, notifications.size());
+    assertEquals(1, alarms.getScheduledAlarms().size());
+    assertAlarmAt(a.at + 60);
+    assertFalse(background(() -> Reminders.respond(app, a.eventId, 1, a.notificationId, false)));
+  }
+
+  @Test
+  public void missedMorningIsVisibleWithoutRingingOrChangingProgress() throws Exception {
+    long now = Time.now();
+    State s = new State();
+    s.events.add(new Event("past", "上午读论文", "", now - 10, now + 15, 0, 0));
+    s.alarms.add(new Alarm("past", 1, now - 15));
+    seed(s);
+    background(
+        () -> {
+          Reminders.deliver(app, "past", 1);
+          return null;
+        });
+    assertTrue(alarms.getScheduledAlarms().isEmpty());
+    assertEquals(0, notifications.size());
+    try (ActivityController<MainActivity> activity =
+        Robolectric.buildActivity(MainActivity.class).setup()) {
+      MainActivity screen = activity.get();
+      LinearLayout banner = screen.findViewById(R.id.reminderStrip);
+      until("未显示未确认的日程", () -> containsText(banner, "上午读论文"));
+      banner.getChildAt(0).performClick();
+      AlertDialog dialog = waitDialog("今日提醒记录");
+      View body = dialog.getWindow().getDecorView();
+      assertTrue(containsText(body, "已过提醒时间"));
+      findButton(body, "知道了").performClick();
+      until("应用内确认后仍显示", () -> banner.getChildCount() == 0);
+      State reviewed = background(repo::load);
+      assertTrue(reviewed.event("past").active());
+      assertEquals(0, reviewed.alarms.get(0).submittedMinute);
+      assertTrue(reviewed.alarms.get(0).status.contains("已在应用查看"));
+    }
+  }
+
   @Test
   public void dueNotificationIsOnceOnlyAndCancellationRetiresIt() throws Exception {
     State s = new State();
@@ -352,7 +594,8 @@ public class AndroidFlowTest {
           return null;
         });
     assertEquals(1, notifications.size());
-    Notification n = notifications.getNotification("due/1", 1);
+    Notification n =
+        notifications.getNotification(background(repo::load).alarms.get(0).notificationId);
     assertNotNull(n);
     assertFalse(
         n.publicVersion
@@ -518,7 +761,8 @@ public class AndroidFlowTest {
           Reminders.deliver(app, e.id, 1);
           return null;
         });
-    Notification n = notifications.getNotification("due/1", 1);
+    Notification n =
+        notifications.getNotification(background(repo::load).alarms.get(0).notificationId);
     assertNotNull(n);
     Intent open = shadowOf(n.contentIntent).getSavedIntent();
     assertEquals(Reminders.OPEN, open.getAction());
@@ -794,7 +1038,8 @@ public class AndroidFlowTest {
                 return true;
               });
       assertTrue(delivered.get(6, TimeUnit.SECONDS));
-      Notification n = notifications.getNotification("run/1", 1);
+      Notification n =
+          notifications.getNotification(background(repo::load).alarms.get(0).notificationId);
       assertNotNull(n);
       assertTrue(n.extras.getCharSequence(Notification.EXTRA_TITLE).toString().contains("超时"));
       assertFalse(

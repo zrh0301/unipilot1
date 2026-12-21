@@ -120,10 +120,16 @@ public final class ScheduleEdits {
         throw new IllegalArgumentException("已到修改后时段的提醒时间，请调整开始时间或提前量");
       Alarm alarm =
           previous.at == event.reminderAt()
-                  && (previous.status.startsWith("已触发") || previous.status.equals("本人确认看到"))
+                  && (previous.status.startsWith("已触发")
+                      || previous.status.equals("本人确认看到")
+                      || previous.submittedMinute > 0
+                      || previous.confirmedMinute > 0)
               ? previous
               : new Alarm(event.id, event.version, event.reminderAt());
       alarm.version = event.version;
+      alarm.notificationId = 0;
+      // A renamed snooze still needs a new PendingIntent for the new event version.
+      if (alarm.snoozeMillis > 0) alarm.status = "待调度";
       next.alarms.add(alarm);
     }
     next.revision = current.revision + 1;
