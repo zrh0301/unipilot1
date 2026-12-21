@@ -190,6 +190,10 @@ public final class Model {
   public static final class Inbox {
     public String id, text, source, state = "待处理";
     public long receivedMinute;
+    public String note = "";
+    public List<String> scheduled = new ArrayList<>();
+
+    private Inbox() {} // Keep defaults when opening inbox entries from older installations.
 
     public Inbox(String i, String t, String s, long at) {
       id = i;
@@ -201,6 +205,8 @@ public final class Model {
     public Inbox copy() {
       Inbox i = new Inbox(id, text, source, receivedMinute);
       i.state = state;
+      i.note = note;
+      i.scheduled.addAll(scheduled);
       return i;
     }
   }
